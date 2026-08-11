@@ -24,7 +24,7 @@ export SITE_URL=http://localhost:8080
 uv run uvicorn app.main:app --reload
 ```
 
-Переменные можно хранить в локальном `.env` (не коммитить). `DATABASE_URL` должен использовать драйвер `postgresql+asyncpg`; `SITE_URL` — единая настройка адреса сайта, production-домен в код не записывается.
+Переменные можно хранить в локальном `.env` (не коммитить). `DATABASE_URL` должен использовать драйвер `postgresql+asyncpg`; `SITE_URL` — единая настройка адреса сайта, production-домен в код не записывается. Необязательная `ROOT_PATH` (по умолчанию пусто) задаёт префикс для ссылок документации за обратным прокси: локальный Compose `infra` передаёт `ROOT_PATH=/api`, поэтому документация доступна на `/api/docs`, `/api/redoc` и `/api/openapi.json`.
 
 ```sh
 uv run pytest --cov
