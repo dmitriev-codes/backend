@@ -54,9 +54,15 @@ class Health(BaseModel):
     services: ServiceHealth
 
 
-app = FastAPI(
-    title="Сайт-визитка", lifespan=lifespan, root_path=get_settings().root_path
-)
+def create_app() -> FastAPI:
+    return FastAPI(
+        title="Сайт-визитка",
+        lifespan=lifespan,
+        root_path=get_settings().root_path,
+    )
+
+
+app = create_app()
 
 
 @app.get("/health", response_model=Health, responses={503: {"model": Health}})
