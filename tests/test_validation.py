@@ -109,3 +109,23 @@ def test_validate_snapshot_jobs() -> None:
     with pytest.raises(ContentValidationError) as error:
         validate_snapshot({"a": [{"b": "+7 917 891-12-02"}]})
     assert error.value.field == "a[0].b"
+
+
+def test_english_short_name() -> None:
+    job = {"short_name": "Пример", "start_date": date(2024, 1, 1)}
+    assert validate_record(Job, {**job, "short_name_en": None}) == {}
+    assert validate_record(Job, {**job, "short_name_en": ""}) == {}
+    assert "short_name_en" in validate_record(Job, {**job, "short_name_en": "x" * 13})
+    snapshot = {
+        "jobs": [
+            {
+                "short_name": "Пример",
+                "short_name_en": "x" * 13,
+                "start_date": "2024-01-01",
+                "end_date": None,
+            }
+        ]
+    }
+    with pytest.raises(ContentValidationError) as error:
+        validate_snapshot(snapshot)
+    assert error.value.field == "jobs[0].short_name_en"
