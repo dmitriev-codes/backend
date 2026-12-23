@@ -5,6 +5,7 @@ import pytest
 from fastapi import Depends, FastAPI
 from redis.asyncio import Redis
 from redis.exceptions import ConnectionError as RedisConnectionError
+from uvicorn import Config
 
 from app.ratelimit import TOO_MANY_REQUESTS, rate_limit, window_key
 
@@ -77,3 +78,29 @@ async def test_redis_unavailable_allows(caplog: pytest.LogCaptureFixture) -> Non
         statuses = [(await client.get("/b")).status_code for _ in range(3)]
     assert statuses == [200, 200, 200]
     assert "rate limit unavailable" in caplog.text
+
+
+def proxied(application: FastAPI, ip: str) -> httpx.AsyncClient:
+    config = Config(application, log_config=None, forwarded_allow_ips="172.20.0.2")
+    config.load()
+    transport = httpx.ASGITransport(app=config.loaded_app, client=(ip, 1234))
+    return httpx.AsyncClient(transport=transport, base_url="http://test")
+
+
+async def test_client_ip_from_trusted_proxy_only(
+    redis: Redis, frozen: list[float]
+) -> None:
+    application = make_app(redis)
+    async with proxied(application, "172.20.0.2") as proxy:
+        for ip in ("203.0.113.1", "203.0.113.2"):
+            headers = {"X-Forwarded-For": ip}
+            assert (await proxy.get("/b", headers=headers)).status_code == 200
+            assert (await proxy.get("/b", headers=headers)).status_code == 429
+    async with proxied(application, "198.51.100.7") as direct:
+        spoofed = [
+            (await direct.get("/b", headers={"X-Forwarded-For": ip})).status_code
+            for ip in ("203.0.113.3", "203.0.113.4")
+        ]
+    assert spoofed == [200, 429]
+    window = int(frozen[0] // 60)
+    assert await redis.get(window_key("b", "198.51.100.7", window)) == b"2"
