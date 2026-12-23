@@ -3,12 +3,12 @@ from datetime import UTC, datetime
 
 import pytest
 from redis.asyncio import Redis
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.content import find_phones, publish
-from app.models import BoardScreen, ContentVersion, Job, Profile
-from app.seed import SEED_FILE, load, read_seed
+from app.models import Base, BoardScreen, ContentVersion, Job, Profile
+from app.seed import SEED_EN_FILE, SEED_FILE, TRANSLATED, load, read_seed
 from app.seed.__main__ import main
 from app.settings import get_settings
 
@@ -114,3 +114,103 @@ async def test_main(
     assert "опубликована версия 1" in capsys.readouterr().out
     await main()
     assert "ничего не изменено" in capsys.readouterr().out
+
+
+def _strings(value: object) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [s for item in value.values() for s in _strings(item)]
+    if isinstance(value, list):
+        return [s for item in value for s in _strings(item)]
+    return []
+
+
+def test_translation_has_no_phones() -> None:
+    raw = SEED_EN_FILE.read_text(encoding="utf-8")
+    assert find_phones(raw) == []
+    assert "+7" not in raw
+
+
+def test_translation_matches_resume() -> None:
+    """Перевод повторяет структуру резюме; непереводимые поля совпадают."""
+    ru, en = read_seed(), read_seed(SEED_EN_FILE)
+    translated = {"source", "profile.name", "profile.position", "profile.location"}
+    translated |= {"profile.about", "jobs.items"}
+    translated |= {f"jobs.{field}" for field in ("company", "short_name", "position")}
+    translated |= {
+        f"jobs.{field}"
+        for field in ("city", "industry", "project", "extra_projects", "technologies")
+    }
+    for section, (_, _, fields) in TRANSLATED.items():
+        translated |= {f"{section}.{field}" for field in fields}
+
+    def compare(a: object, b: object, path: str) -> None:
+        if path in translated:
+            assert type(a) is type(b), path
+            if isinstance(a, list) and isinstance(b, list):
+                assert len(a) == len(b), path
+            return
+        if isinstance(a, dict) and isinstance(b, dict):
+            assert a.keys() == b.keys(), path
+            for key in a:
+                compare(a[key], b[key], f"{path}.{key}" if path else key)
+        elif isinstance(a, list) and isinstance(b, list):
+            assert len(a) == len(b), path
+            for x, y in zip(a, b, strict=True):
+                compare(x, y, path)
+        else:
+            assert a == b, path
+
+    translated.add("board.job")
+    compare(ru, en, "")
+    short_names = {
+        a["short_name"]: b["short_name"]
+        for a, b in zip(ru["jobs"], en["jobs"], strict=True)
+    }
+    assert [short_names[line["job"]] for line in ru["board"]] == [
+        line["job"] for line in en["board"]
+    ]
+    assert all(len(job["short_name"]) <= 12 for job in en["jobs"])
+
+
+async def _clear_translations(session: AsyncSession) -> None:
+    for table in Base.metadata.sorted_tables:
+        columns = {c.name: None for c in table.columns if c.name.endswith("_en")}
+        if columns:
+            await session.execute(update(table).values(**columns))
+
+
+@pytest.mark.integration
+async def test_load_fills_translation_on_existing_data(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    await _clear_translations(session)
+    await session.commit()
+    await publish(session, redis, comment="без перевода")
+
+    version = await load(session, redis)
+    assert version is not None
+    assert version.number == 3
+    assert version.payload["profile"]["position_en"] == "Python Developer"
+    assert version.payload["jobs"][0]["items_en"][0]
+    assert await load(session, redis) is None
+
+
+@pytest.mark.integration
+async def test_load_keeps_admin_edits_and_unpublished_draft(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    await _clear_translations(session)
+    profile = await session.get(Profile, 1)
+    assert profile is not None
+    profile.position = "Изменено в админке"
+    await session.commit()
+
+    assert await load(session, redis) is None
+    await session.refresh(profile)
+    assert profile.position_en is None
+    assert profile.name_en == "Danil Dmitriev"
+    assert await session.scalar(select(func.count(ContentVersion.id))) == 1
