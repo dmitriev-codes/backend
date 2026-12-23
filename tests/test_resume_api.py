@@ -124,8 +124,9 @@ async def test_text_matches_content(
             assert squash(f"- {item}") in printed
     for contact in content["resume"]["contacts"]:
         assert contact["value"] in printed
-    assert squash(response.text).count("https://example.org/") >= 2
-    assert "https://example.org/resume.json" in printed
+    site = str(get_settings().site_url)
+    assert printed.count(site) >= 2
+    assert site.rstrip("/") + "/resume.json" in printed
 
 
 @pytest.mark.parametrize("lang", ["ru", "en"])
@@ -190,7 +191,8 @@ async def test_root_path_in_json_link(
 ) -> None:
     monkeypatch.setattr(get_settings(), "root_path", "/api")
     text = (await client.get("/resume.txt")).text
-    assert "https://example.org/api/resume.json" in text
+    site = str(get_settings().site_url).rstrip("/")
+    assert f"{site}/api/resume.json" in text
 
 
 async def test_rate_limit(client: httpx.AsyncClient, seeded: None) -> None:
