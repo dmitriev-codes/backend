@@ -75,7 +75,6 @@ LABELS: dict[Lang, dict[str, str]] = {
         "achievements": "Достижения",
         "links": "Ссылки",
         "now": "н. в.",
-        "site": "Сайт-визитка",
         "page": "Лист",
     },
     "en": {
@@ -96,7 +95,6 @@ LABELS: dict[Lang, dict[str, str]] = {
         "achievements": "Achievements",
         "links": "Links",
         "now": "present",
-        "site": "Business card website",
         "page": "Page",
     },
 }

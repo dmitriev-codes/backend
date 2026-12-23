@@ -75,7 +75,7 @@ class PrefixStrippedPath:
 
 def create_app() -> FastAPI:
     application = FastAPI(
-        title="Сайт-визитка",
+        title="Данил Дмитриев",
         lifespan=lifespan,
         root_path=get_settings().root_path,
     )

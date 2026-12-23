@@ -1,7 +1,7 @@
 [project]
 name = "business-card-backend"
 version = "0.1.0"
-description = "Бэкенд сайта-визитки"
+description = "Бэкенд сайта Данила Дмитриева"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.14,<2",
