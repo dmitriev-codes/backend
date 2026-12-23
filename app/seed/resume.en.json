@@ -26,9 +26,24 @@
   ],
   "links": [
     {
+      "title": "GitHub",
+      "url": "https://github.com/senss1337",
+      "order": 1
+    },
+    {
+      "title": "GitLab",
+      "url": "https://gitlab.com/senss",
+      "order": 2
+    },
+    {
+      "title": "LinkedIn",
+      "url": "https://www.linkedin.com/in/danil-dmitriev-dev/",
+      "order": 3
+    },
+    {
       "title": "Telegram",
       "url": "https://t.me/dmitriev_work",
-      "order": 1
+      "order": 4
     }
   ],
   "jobs": [
@@ -41,13 +56,13 @@
       "city": "Moscow",
       "website": null,
       "industry": "Metallurgy, metalworking\n• Precious, noble and rare metals (promotion, wholesale trade)",
-      "project": "A closed B2B platform where companies conclude over-the-counter deals in metals and currency and run international settlements. Settlements are backed by foreign trade deals, and counterparties abroad can also be paid in digital currency. The whole cycle is in one product: counterparty check and contract, price fixing against the market, signing, payments, delivery, positions and reporting. In effect, the front, middle and back office of trading under one roof, plus deal chats, tasks, documents and calls. More than 10 microservices in production.",
+      "project": "A closed B2B platform where companies conclude over-the-counter deals in metals and currency and run international settlements. Settlements are backed by foreign trade deals, and counterparties abroad can also be paid in digital currency. The whole cycle is in one product: counterparty check and contract, locking in the market price, signing, payments, delivery, positions and reporting. In effect, the front, middle and back office of trading under one roof, plus deal chats, tasks, documents and calls. More than 10 microservices in production.",
       "items": [
         "Launched the platform's backend from scratch and remained its lead author. Started 6 of 9 repositories, wrote more code than anyone on the team, and the first four services went into production 10 days after the first commit",
         "Was the main initiator of backend technical decisions: how to split the system into services, events via RabbitMQ, API contracts, and a shared framework on which the team built the other services",
         "Designed the deals module. Following my architecture and documentation, the team built 250 endpoints and 950 tests",
         "Took on the riskiest part: consistency of deals and money between services. A deal is neither lost nor created twice, even if a neighboring service is down (idempotent handlers, retries with growing back-off, background reconciliation, optimistic locking)",
-        "Single-handedly built the price-fixing service used to calculate deals. From first commit to production in two weeks",
+        "Single-handedly built the price-locking service used to calculate deals. From first commit to production in two weeks",
         "Launched real-time features: a Socket.IO chat that scales across several instances through Redis, and a push notification service on Celery with automatic retries",
         "Made releases routine: CI/CD in 9 repositories, stage and prod by tags, Nginx gateway, logs in Grafana."
       ],
@@ -64,7 +79,7 @@
       "city": "Moscow",
       "website": "jobs.qiwi.com/",
       "industry": "Information technology, system integration, internet\n• Internet company (search engines, payment systems, social networks, informational and entertainment resources, website promotion and more)",
-      "project": "QIWI group's cloud platform for settlements and payments for housing and utilities: 2 million personal accounts, 108 cities, 78 regions, millions of bills. Management companies, resource suppliers and settlement centers manage billing in it, residents submit meter readings and pay online, money is distributed among suppliers, and payments are fiscalized under 54-FZ. My part is payments: the gateway, bank reconciliations, charge storage, public API. About 10 services of different generations, team of 7 people.",
+      "project": "QIWI group's cloud platform for settlements and payments for housing and utilities: 2 million personal accounts, 108 cities, 78 regions, millions of bills. Management companies, resource suppliers and settlement centers manage billing in it, residents submit meter readings and pay online, money is distributed among suppliers, and payments are fiscalized under Federal Law 54-FZ. My part is payments: the gateway, bank reconciliations, charge storage, public API. About 10 services of different generations, team of 7 people.",
       "items": [
         "Split the old monolith for processing bank payment registers into several microservices. Redundant operations and calls to long-unsupported systems were removed, files moved to MinIO, and tests were added",
         "Made the payment aggregator resilient to provider failures: an error on their side no longer brings the service down, and after a 5xx the connection recovers on its own",
@@ -90,7 +105,7 @@
       "project": "University leave-request system for employees (otpusk.kpfu.ru), about 5,000–10,000 users: submission, approval, electronic signature, annual leave planning.",
       "items": [
         "Wrote the server side for submission and approval (a request goes up the chain of managers through the structure; 15 request types are assembled from DOCX templates into PDF with an approval sheet)",
-        "Introduced electronic signature via Gosklyuch (a background task tracks the status and resends on error); for vice-rectors made batch signing by certificate",
+        "Introduced electronic signature via Goskey (a background task tracks the status and resends on error); for vice-rectors made batch signing by certificate",
         "Automated HR routine work (annual leave plan, T-7 form and schedule in Excel, nightly sync with the HR system, emails with leave confirmations and reminders)",
         "Built a role model with 6 roles (employees, secretaries, managers, acting heads, HR department, vice-rectors); temporary rights are removed on schedule. I also built the portal interfaces myself on Django templates",
         "Sped up mass processing of requests (indexes, rewrote slow queries, fixed N+1)",

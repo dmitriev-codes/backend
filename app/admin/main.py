@@ -62,7 +62,7 @@ def create_app(settings: Settings | None = None) -> Starlette:
     admin = Admin(
         application,
         session_maker=create_sessionmaker(engine),
-        title="Сайт-визитка",
+        title="Данил Дмитриев",
         templates_dir=str(TEMPLATES),
         authentication_backend=AdminAuth(
             secret_key=secret_key.get_secret_value(),

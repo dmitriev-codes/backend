@@ -2,6 +2,7 @@
 
 import json
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,7 @@ from app.models import (
     Link,
     Profile,
     PublishedContent,
+    SeedPatch,
     Skill,
 )
 
@@ -218,6 +220,95 @@ async def apply_translation(
     return changed
 
 
+async def _goskey(session: AsyncSession) -> bool:
+    """Госключ в первом переводе был транслитом Gosklyuch."""
+    items = list(
+        await session.scalars(
+            select(JobItem).where(JobItem.text_en.contains("Gosklyuch"))
+        )
+    )
+    for item in items:
+        item.text_en = (item.text_en or "").replace("Gosklyuch", "Goskey")
+    return bool(items)
+
+
+async def _links(session: AsyncSession) -> bool:
+    """Добавить ссылки GitHub, GitLab и LinkedIn и выставить порядок из резюме."""
+    by_url = {link.url: link for link in await session.scalars(select(Link))}
+    changed = False
+    for item in read_seed()["links"]:
+        link = by_url.get(item["url"])
+        if link is None:
+            session.add(
+                Link(
+                    title=item["title"],
+                    title_en=item["title"],
+                    url=item["url"],
+                    order=item["order"],
+                )
+            )
+            changed = True
+        elif link.order != item["order"]:
+            link.order = item["order"]
+            changed = True
+    return changed
+
+
+# Неточные места первого перевода: старый текст → новый.
+WORDING = (
+    ("price fixing against the market", "locking in the market price"),
+    ("price-fixing service", "price-locking service"),
+    ("fiscalized under 54-FZ", "fiscalized under Federal Law 54-FZ"),
+)
+
+
+async def _wording(session: AsyncSession) -> bool:
+    """Price fixing по-английски значит ценовой сговор; 54-ФЗ — федеральный закон."""
+    changed = False
+    jobs = await session.scalars(select(Job).options(selectinload(Job.items)))
+    rows: list[tuple[Any, str]] = []
+    for job in jobs:
+        rows.append((job, "project_en"))
+        rows += [(item, "text_en") for item in job.items]
+    for row, field in rows:
+        text = getattr(row, field)
+        if not text:
+            continue
+        new = text
+        for old, replacement in WORDING:
+            new = new.replace(old, replacement)
+        if new != text:
+            setattr(row, field, new)
+            changed = True
+    return changed
+
+
+# Правки уже загруженных данных: каждая применяется к базе один раз, по
+# идентификатору. Резюме в файлах уже содержит их результат, поэтому на пустой
+# базе они только отмечаются применёнными.
+PATCHES: dict[str, Callable[[AsyncSession], Awaitable[bool]]] = {
+    "2026-12-24-goskey": _goskey,
+    "2026-12-24-links": _links,
+    "2026-12-24-wording": _wording,
+}
+
+
+async def apply_patches(session: AsyncSession) -> bool:
+    """Применить новые правки; вернуть True, если изменились данные."""
+    done = set(await session.scalars(select(SeedPatch.id)))
+    changed = False
+    for patch_id, patch in PATCHES.items():
+        if patch_id in done:
+            continue
+        changed |= await patch(session)
+        session.add(SeedPatch(id=patch_id))
+    return changed
+
+
+def _mark_patches_applied(session: AsyncSession) -> None:
+    session.add_all(SeedPatch(id=patch_id) for patch_id in PATCHES)
+
+
 def _russian(content: dict[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = localize({"content": content}, "ru")["content"]
     result.pop("schema", None)
@@ -258,15 +349,17 @@ async def load(
         session.add_all(build_objects(ru))
         await session.flush()
         await apply_translation(session, ru, en)
+        _mark_patches_applied(session)
         return await publish(session, redis, comment=SEED_COMMENT, author=SEED_AUTHOR)
     if not has_profile:
         return None
     publishable = await _draft_is_published(session)
-    if not await apply_translation(session, ru, en):
-        return None
-    if not publishable:
+    changed = await apply_translation(session, ru, en)
+    changed |= await apply_patches(session)
+    if not changed or not publishable:
         await session.commit()
-        logger.warning("translation saved to draft, publish it from the admin")
+        if changed:
+            logger.warning("seed changes saved to draft, publish them from the admin")
         return None
     return await publish(
         session, redis, comment=TRANSLATION_COMMENT, author=SEED_AUTHOR

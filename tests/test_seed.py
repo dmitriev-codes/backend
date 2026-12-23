@@ -1,14 +1,33 @@
 import re
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from redis.asyncio import Redis
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.content import find_phones, publish
-from app.models import Base, BoardScreen, ContentVersion, Job, Profile
-from app.seed import SEED_EN_FILE, SEED_FILE, TRANSLATED, load, read_seed
+from app.content.i18n import Lang, localize
+from app.models import (
+    Base,
+    BoardScreen,
+    ContentVersion,
+    Job,
+    JobItem,
+    Link,
+    Profile,
+    SeedPatch,
+)
+from app.seed import (
+    PATCHES,
+    SEED_EN_FILE,
+    SEED_FILE,
+    TRANSLATED,
+    WORDING,
+    load,
+    read_seed,
+)
 from app.seed.__main__ import main
 from app.settings import get_settings
 
@@ -214,3 +233,169 @@ async def test_load_keeps_admin_edits_and_unpublished_draft(
     assert profile.position_en is None
     assert profile.name_en == "Danil Dmitriev"
     assert await session.scalar(select(func.count(ContentVersion.id))) == 1
+
+
+def test_translation_has_no_transliteration() -> None:
+    raw = SEED_EN_FILE.read_text(encoding="utf-8")
+    assert "Gosklyuch" not in raw
+
+
+@pytest.mark.integration
+async def test_load_marks_patches_on_empty_database(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    assert set(await session.scalars(select(SeedPatch.id))) == set(PATCHES)
+
+
+async def _old_goskey(session: AsyncSession) -> None:
+    await session.execute(
+        update(JobItem)
+        .where(JobItem.text_en.contains("Goskey"))
+        .values(text_en=func.replace(JobItem.text_en, "Goskey", "Gosklyuch"))
+    )
+    await session.execute(delete(SeedPatch))
+    await session.commit()
+
+
+@pytest.mark.integration
+async def test_load_patches_published_data(session: AsyncSession, redis: Redis) -> None:
+    await load(session, redis)
+    await _old_goskey(session)
+    await publish(session, redis, comment="старый перевод")
+
+    version = await load(session, redis)
+    assert version is not None
+    assert version.number == 3
+    assert "Gosklyuch" not in str(version.payload)
+    assert "Goskey" in str(version.payload)
+    assert await load(session, redis) is None
+
+
+@pytest.mark.integration
+async def test_load_keeps_patch_in_draft_with_admin_edits(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    await _old_goskey(session)
+    await publish(session, redis, comment="старый перевод")
+    profile = await session.get(Profile, 1)
+    assert profile is not None
+    profile.position = "Изменено в админке"
+    await session.commit()
+
+    assert await load(session, redis) is None
+    texts = list(await session.scalars(select(JobItem.text_en)))
+    assert not any("Gosklyuch" in (text or "") for text in texts)
+    assert await session.scalar(select(func.count(ContentVersion.id))) == 2
+
+
+LINKS = [
+    ("GitHub", "https://github.com/senss1337"),
+    ("GitLab", "https://gitlab.com/senss"),
+    ("LinkedIn", "https://www.linkedin.com/in/danil-dmitriev-dev/"),
+    ("Telegram", "https://t.me/dmitriev_work"),
+]
+
+
+def _links(content: dict[str, Any], lang: Lang) -> list[tuple[str, str]]:
+    links = localize({"content": content}, lang)["content"]["links"]
+    return [(link["title"], link["url"]) for link in links]
+
+
+def test_seed_links_are_same_in_both_languages() -> None:
+    for path in (SEED_FILE, SEED_EN_FILE):
+        links = sorted(read_seed(path)["links"], key=lambda link: link["order"])
+        assert [(link["title"], link["url"]) for link in links] == LINKS
+
+
+async def _before_links(session: AsyncSession) -> None:
+    await session.execute(delete(Link).where(Link.url != LINKS[3][1]))
+    await session.execute(update(Link).values(order=1))
+    await session.execute(delete(SeedPatch).where(SeedPatch.id == "2026-12-24-links"))
+    await session.commit()
+
+
+@pytest.mark.integration
+async def test_load_publishes_links_once(session: AsyncSession, redis: Redis) -> None:
+    first = await load(session, redis)
+    assert first is not None
+    assert _links(first.payload, "ru") == LINKS
+    assert _links(first.payload, "en") == LINKS
+    await _before_links(session)
+    old = await publish(session, redis, comment="без ссылок")
+    assert _links(old.payload, "en") == [LINKS[3]]
+
+    version = await load(session, redis)
+    assert version is not None
+    assert version.number == 3
+    assert _links(version.payload, "ru") == LINKS
+    assert _links(version.payload, "en") == LINKS
+    assert await load(session, redis) is None
+    assert await session.scalar(select(func.count(Link.id))) == 4
+
+
+@pytest.mark.integration
+async def test_load_does_not_restore_deleted_link(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    await _before_links(session)
+    await publish(session, redis, comment="без ссылок")
+    await load(session, redis)
+    await session.execute(delete(Link).where(Link.title == "LinkedIn"))
+    await session.commit()
+    version = await publish(session, redis, comment="удалил в админке")
+
+    assert await load(session, redis) is None
+    assert _links(version.payload, "en") == [LINKS[0], LINKS[1], LINKS[3]]
+    assert await session.scalar(select(func.count(Link.id))) == 3
+
+
+@pytest.mark.integration
+async def test_load_keeps_links_in_draft_with_admin_edits(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    await _before_links(session)
+    await publish(session, redis, comment="без ссылок")
+    profile = await session.get(Profile, 1)
+    assert profile is not None
+    profile.position = "Изменено в админке"
+    await session.commit()
+
+    assert await load(session, redis) is None
+    assert await session.scalar(select(func.count(Link.id))) == 4
+    assert await session.scalar(select(func.count(ContentVersion.id))) == 2
+
+
+def test_translation_has_no_price_fixing() -> None:
+    raw = SEED_EN_FILE.read_text(encoding="utf-8")
+    for old, new in WORDING:
+        assert old not in raw
+        assert new in raw
+
+
+@pytest.mark.integration
+async def test_load_fixes_wording_once(session: AsyncSession, redis: Redis) -> None:
+    await load(session, redis)
+    for old, new in WORDING:
+        for model, column in ((Job, Job.project_en), (JobItem, JobItem.text_en)):
+            await session.execute(
+                update(model)
+                .where(column.contains(new))
+                .values({column: func.replace(column, new, old)})
+            )
+    await session.execute(delete(SeedPatch).where(SeedPatch.id == "2026-12-24-wording"))
+    await session.commit()
+    old_version = await publish(session, redis, comment="старый перевод")
+    assert "price fixing" in str(old_version.payload)
+
+    version = await load(session, redis)
+    assert version is not None
+    assert version.number == 3
+    payload = str(version.payload)
+    assert "price fixing" not in payload
+    assert "price-fixing" not in payload
+    assert all(new in payload for _, new in WORDING)
+    assert await load(session, redis) is None
