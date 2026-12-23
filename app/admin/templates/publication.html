@@ -1,0 +1,54 @@
+{% extends "sqladmin/layout.html" %}
+{% block content %}
+<div class="col-12">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">Опубликовать черновик</h3>
+    </div>
+    <div class="card-body">
+      <p>Сайт показывает только опубликованную версию. Перед публикацией проверьте
+        <a href="{{ url_for('admin:view-publication-preview') }}">предпросмотр</a>.</p>
+      <form method="post" action="{{ url_for('admin:view-publication-publish') }}">
+        <div class="mb-3">
+          <label class="form-label" for="comment">Комментарий к версии</label>
+          <input class="form-control" id="comment" name="comment" maxlength="500">
+        </div>
+        <button class="btn btn-primary" type="submit">Опубликовать</button>
+      </form>
+    </div>
+  </div>
+</div>
+<div class="col-12">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">История версий</h3>
+    </div>
+    <div class="table-responsive">
+      <table class="table card-table table-vcenter">
+        <thead>
+          <tr><th>Версия</th><th>Создана</th><th>Комментарий</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for version in versions %}
+          <tr>
+            <td>{{ version.number }}{% if version.id == current_id %} <span class="badge bg-green text-green-fg">на сайте</span>{% endif %}</td>
+            <td>{{ version.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
+            <td>{{ version.comment or "" }}</td>
+            <td class="text-end">
+              <a class="btn btn-sm" href="{{ url_for('admin:view-publication-version', version_id=version.id) }}">Открыть</a>
+              {% if version.id != current_id %}
+              <form class="d-inline" method="post" action="{{ url_for('admin:view-publication-rollback', version_id=version.id) }}">
+                <button class="btn btn-sm btn-warning" type="submit">Откатить</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4">Публикаций ещё нет.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

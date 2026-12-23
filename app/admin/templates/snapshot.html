@@ -1,0 +1,14 @@
+{% extends "sqladmin/layout.html" %}
+{% block content %}
+<div class="col-12">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">{{ heading }}</h3>
+    </div>
+    <div class="card-body">
+      <p><a href="{{ url_for('admin:view-publication') }}">← К публикации и истории</a></p>
+      <pre class="snapshot">{{ snapshot }}</pre>
+    </div>
+  </div>
+</div>
+{% endblock %}
