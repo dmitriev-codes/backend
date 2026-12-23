@@ -8,7 +8,7 @@ from redis.exceptions import ConnectionError as RedisConnectionError
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.main import Services, app, get_services
+from app.main import Services, app, create_app, get_services
 from app.settings import get_settings
 
 
@@ -103,3 +103,25 @@ def test_openapi() -> None:
     assert response.status_code == 200
     assert "/health" in response.json()["paths"]
     assert TestClient(app).get("/docs").status_code == 200
+
+
+def test_docs_with_root_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ROOT_PATH", "/api")
+    get_settings.cache_clear()
+    try:
+        client = TestClient(create_app())
+
+        docs = client.get("/docs")
+        assert docs.status_code == 200
+        assert "url: '/api/openapi.json'" in docs.text
+        assert "/api/docs/oauth2-redirect" in docs.text
+
+        redoc = client.get("/redoc")
+        assert redoc.status_code == 200
+        assert "/api/openapi.json" in redoc.text
+
+        schema = client.get("/openapi.json")
+        assert schema.status_code == 200
+        assert schema.json()["servers"] == [{"url": "/api"}]
+    finally:
+        get_settings.cache_clear()
