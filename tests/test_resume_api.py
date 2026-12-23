@@ -195,7 +195,10 @@ async def test_root_path_in_json_link(
     assert f"{site}/api/resume.json" in text
 
 
-async def test_rate_limit(client: httpx.AsyncClient, seeded: None) -> None:
+async def test_rate_limit(
+    client: httpx.AsyncClient, seeded: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.ratelimit.time.time", lambda: 1_800_000_030.0)
     statuses: list[int] = []
     for index in range(61):
         path = "/resume.json" if index % 2 else "/resume.txt"
@@ -205,7 +208,7 @@ async def test_rate_limit(client: httpx.AsyncClient, seeded: None) -> None:
     limited = await client.get("/resume.json")
     assert limited.status_code == 429
     assert limited.json() == {"detail": TOO_MANY_REQUESTS}
-    assert 1 <= int(limited.headers["Retry-After"]) <= 60
+    assert limited.headers["Retry-After"] == "30"
     assert (await client.get("/content")).status_code == 200
 
 
