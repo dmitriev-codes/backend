@@ -233,7 +233,7 @@ async def _goskey(session: AsyncSession) -> bool:
 
 
 async def _links(session: AsyncSession) -> bool:
-    """Добавить ссылки GitHub и LinkedIn и выставить порядок ссылок из резюме."""
+    """Добавить ссылки GitHub, GitLab и LinkedIn и выставить порядок из резюме."""
     by_url = {link.url: link for link in await session.scalars(select(Link))}
     changed = False
     for item in read_seed()["links"]:

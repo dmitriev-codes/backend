@@ -284,7 +284,8 @@ async def test_load_keeps_patch_in_draft_with_admin_edits(
 
 LINKS = [
     ("GitHub", "https://github.com/senss1337"),
-    ("LinkedIn", "https://linkedin.com/in/danil-dmitriev-dev"),
+    ("GitLab", "https://gitlab.com/senss"),
+    ("LinkedIn", "https://www.linkedin.com/in/danil-dmitriev-dev/"),
     ("Telegram", "https://t.me/dmitriev_work"),
 ]
 
@@ -301,7 +302,7 @@ def test_seed_links_are_same_in_both_languages() -> None:
 
 
 async def _before_links(session: AsyncSession) -> None:
-    await session.execute(delete(Link).where(Link.url != LINKS[2][1]))
+    await session.execute(delete(Link).where(Link.url != LINKS[3][1]))
     await session.execute(update(Link).values(order=1))
     await session.execute(delete(SeedPatch).where(SeedPatch.id == "2026-12-24-links"))
     await session.commit()
@@ -315,7 +316,7 @@ async def test_load_publishes_links_once(session: AsyncSession, redis: Redis) ->
     assert _links(first.payload, "en") == LINKS
     await _before_links(session)
     old = await publish(session, redis, comment="без ссылок")
-    assert _links(old.payload, "en") == [LINKS[2]]
+    assert _links(old.payload, "en") == [LINKS[3]]
 
     version = await load(session, redis)
     assert version is not None
@@ -323,7 +324,7 @@ async def test_load_publishes_links_once(session: AsyncSession, redis: Redis) ->
     assert _links(version.payload, "ru") == LINKS
     assert _links(version.payload, "en") == LINKS
     assert await load(session, redis) is None
-    assert await session.scalar(select(func.count(Link.id))) == 3
+    assert await session.scalar(select(func.count(Link.id))) == 4
 
 
 @pytest.mark.integration
@@ -339,8 +340,8 @@ async def test_load_does_not_restore_deleted_link(
     version = await publish(session, redis, comment="удалил в админке")
 
     assert await load(session, redis) is None
-    assert _links(version.payload, "en") == [LINKS[0], LINKS[2]]
-    assert await session.scalar(select(func.count(Link.id))) == 2
+    assert _links(version.payload, "en") == [LINKS[0], LINKS[1], LINKS[3]]
+    assert await session.scalar(select(func.count(Link.id))) == 3
 
 
 @pytest.mark.integration
@@ -356,5 +357,5 @@ async def test_load_keeps_links_in_draft_with_admin_edits(
     await session.commit()
 
     assert await load(session, redis) is None
-    assert await session.scalar(select(func.count(Link.id))) == 3
+    assert await session.scalar(select(func.count(Link.id))) == 4
     assert await session.scalar(select(func.count(ContentVersion.id))) == 2

@@ -31,14 +31,19 @@
       "order": 1
     },
     {
-      "title": "LinkedIn",
-      "url": "https://linkedin.com/in/danil-dmitriev-dev",
+      "title": "GitLab",
+      "url": "https://gitlab.com/senss",
       "order": 2
+    },
+    {
+      "title": "LinkedIn",
+      "url": "https://www.linkedin.com/in/danil-dmitriev-dev/",
+      "order": 3
     },
     {
       "title": "Telegram",
       "url": "https://t.me/dmitriev_work",
-      "order": 3
+      "order": 4
     }
   ],
   "jobs": [
