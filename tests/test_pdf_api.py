@@ -13,8 +13,10 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api import pdf as api
+from app.content import publish
 from app.content.i18n import Lang
 from app.main import Services
+from app.models import Profile
 from app.resume import pdf_builds
 from app.resume.storage import Storage, StorageUnavailableError, object_key
 from app.seed import load
@@ -140,6 +142,34 @@ async def test_build_then_cache(
 async def test_status_unknown_and_invalid(client: httpx.AsyncClient) -> None:
     assert (await client.get(f"/resume/pdf/{'0' * 32}")).status_code == 404
     assert (await client.get("/resume/pdf/nope")).status_code == 422
+
+
+async def test_publish_resets_pdf_cache(
+    client: httpx.AsyncClient,
+    seeded: None,
+    session: AsyncSession,
+    redis: Redis,
+    dispatcher: InlineDispatcher,
+) -> None:
+    first = (await client.post("/resume/pdf")).json()
+    assert (await client.post("/resume/pdf")).json()["cached"] is True
+
+    profile = await session.get(Profile, 1)
+    assert profile is not None
+    profile.about = "Новый текст о себе"
+    await session.commit()
+    version = await publish(session, redis, comment="правка")
+    assert version.number == first["version"] + 1
+
+    rebuilt = await client.post("/resume/pdf")
+    assert rebuilt.json()["cached"] is False
+    assert rebuilt.json()["version"] == version.number
+    assert keys(rebuilt.json()) == ["accepted", "cache_check", "queued"]
+    status = (await client.get(f"/resume/pdf/{rebuilt.json()['job_id']}")).json()
+    assert status["url"] == f"/resume/files/{version.number}/ru.pdf"
+    file = await client.get(status["url"])
+    assert file.status_code == 200
+    assert len(dispatcher.sent) == 2
 
 
 async def test_file_of_other_version(client: httpx.AsyncClient, seeded: None) -> None:
