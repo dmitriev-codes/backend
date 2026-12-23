@@ -1,0 +1,300 @@
+{
+  "source": "Resume from hh dated 22.12.2026 (“Resume updated 22 December 2026 at 21:20”), text translated word for word",
+  "profile": {
+    "name": "Danil Dmitriev",
+    "position": "Python Developer",
+    "nickname": "senss",
+    "location": "Moscow, open to remote work, open to occasional business trips",
+    "about": "Senior/Middle+ Python developer. I own the product end to end: backend, interfaces, infrastructure, from defining the task to release and support in production.\n\nWhat I do:\n- design architecture and launch services from scratch, work through other people's code and develop it without stopping the product\n- build REST APIs on FastAPI and Django, asynchronous services, queues and background tasks (RabbitMQ, Redis, Celery)\n- build interfaces with React + TypeScript: personal accounts, admin panels, dashboards, as well as Telegram bots and mini apps\n- integrate external services: banks, acquiring, exchange rates, electronic signature. I build in retries, idempotency and reconciliation so that data is not lost when something fails\n- design PostgreSQL schemas, write migrations, optimize queries\n- set up Docker, GitLab CI/CD, Nginx, logs in Grafana, and analyze incidents\n- write tests (pytest) and documentation, and do code review\n\nI use AI agents at work (Claude Code, Cursor): I set the task, check the result and am personally responsible for the code. 2nd place at the AGORA HACK 2022 hackathon.",
+    "resume_updated_at": "2026-12-22T21:20:00+03:00"
+  },
+  "contacts": [
+    {
+      "kind": "telegram",
+      "value": "@dmitriev_work",
+      "url": "https://t.me/dmitriev_work",
+      "label": "preferred way to contact",
+      "order": 1
+    },
+    {
+      "kind": "email",
+      "value": "work.danil.dmitriev@gmail.com",
+      "url": "mailto:work.danil.dmitriev@gmail.com",
+      "label": null,
+      "order": 2
+    }
+  ],
+  "links": [
+    {
+      "title": "Telegram",
+      "url": "https://t.me/dmitriev_work",
+      "order": 1
+    }
+  ],
+  "jobs": [
+    {
+      "company": "SKOP LLC",
+      "short_name": "SKOP LLC",
+      "position": "Senior Backend Developer",
+      "start_date": "2026-01-01",
+      "end_date": null,
+      "city": "Moscow",
+      "website": null,
+      "industry": "Metallurgy, metalworking\n• Precious, noble and rare metals (promotion, wholesale trade)",
+      "project": "A closed B2B platform where companies conclude over-the-counter deals in metals and currency and run international settlements. Settlements are backed by foreign trade contracts (FTC), and counterparties abroad can also be paid in digital currency. The whole cycle is in one product: counterparty check and contract, price fixing against the market, signing, payments, delivery, positions and reporting. In effect, the front, middle and back office of trading under one roof, plus deal chats, tasks, documents and calls. More than 10 microservices in production.",
+      "items": [
+        "Launched the platform's backend from scratch and remained its lead author. Started 6 of 9 repositories, wrote more code than anyone on the team, and the first four services went into production 10 days after the first commit",
+        "Was the main initiator of backend technical decisions: how to split the system into services, events via RabbitMQ, API contracts, and a shared framework on which the team built the other services",
+        "Designed the deals module. Following my architecture and documentation, the team built 250 endpoints and 950 tests",
+        "Took on the riskiest part: consistency of deals and money between services. A deal is neither lost nor created twice, even if a neighboring service is down (idempotent handlers, retries with growing back-off, background reconciliation, optimistic locking)",
+        "Alone built the price-fixing service on which deals are calculated. From first commit to production in two weeks",
+        "Launched real-time features: a Socket.IO chat that scales across several instances through Redis, and a push notification service on Celery with automatic retries",
+        "Put releases on a conveyor: CI/CD in 9 repositories, stage and prod by tags, Nginx gateway, logs in Grafana."
+      ],
+      "extra_projects": null,
+      "technologies": "Python 3.13, FastAPI, Django, DRF, asyncio, SQLAlchemy 2, Alembic, Pydantic, PostgreSQL, PgBouncer, RabbitMQ, Redis, Celery, Socket.IO, WebSocket, Pytest, Docker, GitLab CI, Nginx, Grafana, Loki",
+      "order": 1
+    },
+    {
+      "company": "QIWI Ltd",
+      "short_name": "QIWI Ltd",
+      "position": "Python Developer",
+      "start_date": "2024-09-01",
+      "end_date": "2026-03-01",
+      "city": "Moscow",
+      "website": "jobs.qiwi.com/",
+      "industry": "Information technology, system integration, internet\n• Internet company (search engines, payment systems, social networks, informational and entertainment resources, website promotion and more)",
+      "project": "QIWI group's cloud platform for settlements and payments for housing and utilities: 2 million personal accounts, 108 cities, 78 regions, millions of accounts. Management companies, resource suppliers and settlement centers keep charges in it, residents submit meter readings and pay online, money is distributed among suppliers, and payments are fiscalized under 54-FZ. My part is payments: the gateway, bank reconciliations, charge storage, public API. About 10 services of different generations, team of 7 people.",
+      "items": [
+        "Split the old bank-statement processing monolith into several microservices. Redundant operations and calls to long-unsupported systems were removed, files moved to MinIO, and tests appeared",
+        "Made the payment aggregator resilient to provider failures: an error on their side no longer brings the service down, and after a 5xx the connection recovers on its own",
+        "Brought T-Bank acquiring and the non-bank payment operator “Tvoi Platezhi” into the gateway with 3DS and tokenization, so the next payment goes through without entering the card. Added SBP (Faster Payments System) and receipt data to the public API",
+        "Reconciled money with banks: found discrepancies in commissions, fixed the calculation algorithm and covered it with tests, and scheduled exports for cards and SBP",
+        "Built a shared cache service with request rate limiting, used by the other services of the platform",
+        "Launched the order service for the housing-services marketplace: order lifecycle, limits, webhooks to contractors, background tasks, metrics",
+        "Kept production running: releases of five services, code review, incident analysis from logs and hotfixes"
+      ],
+      "extra_projects": null,
+      "technologies": "Python, FastAPI, Django 4/5, DRF, asyncio, asyncpg, SQLAlchemy 2, Alembic, Celery, RabbitMQ, Redis, PostgreSQL, MySQL, MinIO (S3), Pandas, Pytest, Docker, GitLab CI",
+      "order": 2
+    },
+    {
+      "company": "Center for Digital Transformation, Kazan Federal University",
+      "short_name": "KFU",
+      "position": "Python Developer",
+      "start_date": "2023-05-01",
+      "end_date": "2024-09-01",
+      "city": "Kazan",
+      "website": null,
+      "industry": null,
+      "project": "University leave-request system for employees (otpusk.kpfu.ru), about 5,000–10,000 users: submission, approval, electronic signature, annual leave planning.",
+      "items": [
+        "Wrote the server side for submission and approval (a request goes up the chain of managers through the structure; 15 request types are assembled from DOCX templates into PDF with an approval sheet)",
+        "Introduced electronic signature via Gosklyuch (a background task tracks the status and resends on error); for vice-rectors made batch signing by certificate",
+        "Automated HR routine work (annual leave plan, T-7 form and schedule in Excel, nightly sync with the HR system, emails with leave confirmations and reminders)",
+        "Built a role model with 6 roles (employees, secretaries, managers, acting heads, HR department, vice-rectors); temporary rights are removed on schedule. I also built the cabinet interfaces myself on Django templates",
+        "Sped up mass processing of requests (indexes, rewrote slow queries, fixed N+1)",
+        "Added login via the KFU personal account and via WebAuthn key, and set rate limits on external endpoints"
+      ],
+      "extra_projects": "Telegram bot for registration and notifications",
+      "technologies": "Python 3.10, Django 4, Docker, Gitlab CI, DRF, PostgreSQL, Celery, Celery Beat, Redis, FastAPI, aiogram, WebAuthn, python-docx, openpyxl, pypdf, Gunicorn, Nginx, Docker Compose",
+      "order": 3
+    },
+    {
+      "company": "Mega Motors",
+      "short_name": "Mega Motors",
+      "position": "Fullstack Developer",
+      "start_date": "2021-09-01",
+      "end_date": "2023-05-01",
+      "city": "Almetyevsk",
+      "website": null,
+      "industry": "Automotive business\n• Auto parts, tires (retail)",
+      "project": "Online store of auto parts, with a catalog of up to 50,000 items and search by article number and analogs. Developed together with a backend developer and a frontend developer.",
+      "items": [
+        "Connected the store to suppliers, so availability, lead time and price by article are pulled in automatically (API, price list uploads, markup)",
+        "Turned the Django admin into a working place for managers: orders, statuses, role-based permissions, Excel exports",
+        "Changed the schema on a live database: data migration, duplicate cleanup, article uniqueness",
+        "Rolled out releases and kept the server running: GitLab CI, Docker Compose, Nginx, backups"
+      ],
+      "extra_projects": null,
+      "technologies": "Python, Django, PostgreSQL, Docker Compose, GitLab CI, Nginx, Gunicorn",
+      "order": 4
+    }
+  ],
+  "skills": [
+    {
+      "name": "Python",
+      "level": "Advanced",
+      "order": 1
+    },
+    {
+      "name": "PostgreSQL",
+      "level": "Advanced",
+      "order": 2
+    },
+    {
+      "name": "Poetry",
+      "level": "Advanced",
+      "order": 3
+    },
+    {
+      "name": "REST API",
+      "level": "Advanced",
+      "order": 4
+    },
+    {
+      "name": "SQL",
+      "level": "Advanced",
+      "order": 5
+    },
+    {
+      "name": "Django",
+      "level": "Advanced",
+      "order": 6
+    },
+    {
+      "name": "FastAPI",
+      "level": "Advanced",
+      "order": 7
+    },
+    {
+      "name": "Elasticsearch",
+      "level": "Advanced",
+      "order": 8
+    },
+    {
+      "name": "NoSQL",
+      "level": "Advanced",
+      "order": 9
+    },
+    {
+      "name": "RabbitMQ",
+      "level": "Advanced",
+      "order": 10
+    },
+    {
+      "name": "Redis",
+      "level": "Advanced",
+      "order": 11
+    },
+    {
+      "name": "Celery",
+      "level": "Advanced",
+      "order": 12
+    },
+    {
+      "name": "GitLab CI",
+      "level": "Advanced",
+      "order": 13
+    },
+    {
+      "name": "CI/CD",
+      "level": "Advanced",
+      "order": 14
+    },
+    {
+      "name": "Docker",
+      "level": "Advanced",
+      "order": 15
+    },
+    {
+      "name": "Docker-compose",
+      "level": "Advanced",
+      "order": 16
+    },
+    {
+      "name": "Minio",
+      "level": "Advanced",
+      "order": 17
+    },
+    {
+      "name": "Pydantic",
+      "level": "Advanced",
+      "order": 18
+    },
+    {
+      "name": "Ruff",
+      "level": "Advanced",
+      "order": 19
+    },
+    {
+      "name": "Apache Kafka",
+      "level": "Advanced",
+      "order": 20
+    },
+    {
+      "name": "Grafana",
+      "level": "Advanced",
+      "order": 21
+    }
+  ],
+  "education": [
+    {
+      "level": "Higher",
+      "institution": "Kazan (Volga Region) Federal University",
+      "city": "Kazan",
+      "degree": "Bachelor",
+      "year": 2025,
+      "order": 1
+    }
+  ],
+  "languages": [
+    {
+      "name": "Russian",
+      "level": "Native",
+      "native": true,
+      "order": 1
+    },
+    {
+      "name": "English",
+      "level": "B1 — Intermediate",
+      "native": false,
+      "order": 2
+    }
+  ],
+  "achievements": [
+    {
+      "text": "2nd place at the AGORA HACK 2022 hackathon",
+      "title": "AGORA HACK 2022",
+      "result": "2nd place",
+      "order": 1
+    }
+  ],
+  "board": [
+    {
+      "screen": "home",
+      "order": 1,
+      "job": "SKOP LLC",
+      "source": "SKOP LLC, 2026 – present",
+      "text": "A deal is neither lost nor created twice, even if a neighboring service is down (idempotent handlers, retries with growing back-off, background reconciliation, optimistic locking)"
+    },
+    {
+      "screen": "home",
+      "order": 5,
+      "job": "QIWI Ltd",
+      "source": "QIWI Ltd, 2024 – 2026",
+      "text": "Split the old bank-statement processing monolith into several microservices."
+    },
+    {
+      "screen": "experience",
+      "order": 1,
+      "job": "SKOP LLC",
+      "source": "SKOP LLC, 2026 – present",
+      "text": "Put releases on a conveyor: CI/CD in 9 repositories, stage and prod by tags, Nginx gateway, logs in Grafana."
+    },
+    {
+      "screen": "experience",
+      "order": 2,
+      "job": "QIWI Ltd",
+      "source": "QIWI Ltd, 2024 – 2026",
+      "text": "Brought T-Bank acquiring and the non-bank payment operator “Tvoi Platezhi” into the gateway with 3DS and tokenization, so the next payment goes through without entering the card."
+    },
+    {
+      "screen": "experience",
+      "order": 4,
+      "job": "Mega Motors",
+      "source": "Mega Motors, 2021 – 2023",
+      "text": "Connected the store to suppliers, so availability, lead time and price by article are pulled in automatically (API, price list uploads, markup)"
+    }
+  ]
+}
