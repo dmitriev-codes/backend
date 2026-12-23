@@ -33,14 +33,14 @@ uv run uvicorn app.main:app --reload
 ```sh
 uv run alembic upgrade head      # применить миграции
 uv run alembic check             # модели и миграции не расходятся
-uv run python -m app.seed        # загрузить резюме и опубликовать версию 1
+uv run python -m app.seed        # загрузить резюме с переводом и опубликовать
 ```
 
-`app.seed` работает только на пустой базе, повторный запуск ничего не меняет. Новая миграция: `uv run alembic revision --autogenerate -m "<что изменилось>"`. Решения: [`0004`](docs/adr/0004-content-versions.md) (черновик, версии, откат), [`0005`](docs/adr/0005-content-cache.md) (кэш), [`0006`](docs/adr/0006-seed.md) (начальные данные).
+`app.seed` загружает резюме только на пустую базу, на заполненной лишь дописывает недостающий английский перевод; повторный запуск ничего не меняет. Новая миграция: `uv run alembic revision --autogenerate -m "<что изменилось>"`. Решения: [`0004`](docs/adr/0004-content-versions.md) (черновик, версии, откат), [`0005`](docs/adr/0005-content-cache.md) (кэш), [`0006`](docs/adr/0006-seed.md) (начальные данные), [`0008`](docs/adr/0008-i18n.md) (английская версия).
 
 ## Содержимое и админка
 
-- `GET /content` — текущая опубликованная версия: `{"version", "published_at", "content"}`. Кэшируется в Redis на `CONTENT_CACHE_TTL` секунд (по умолчанию 3600), публикация и откат сбрасывают кэш. Пока ничего не опубликовано, ответ 404.
+- `GET /content?lang=ru|en` — текущая опубликованная версия на выбранном языке: `{"version", "published_at", "lang", "content"}`. Без `lang` язык берётся из `Accept-Language`, по умолчанию русский; пустой перевод заменяется русским текстом. Кэшируется в Redis на `CONTENT_CACHE_TTL` секунд (по умолчанию 3600), публикация и откат сбрасывают кэш. Пока ничего не опубликовано, ответ 404.
 - Админка — отдельное приложение `uvicorn app.admin.main:app` на SQLAdmin, наружу не публикуется, вход через SSH-туннель и пароль. Нужны `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` (`uv run python -m app.admin.hash_password`) и `ADMIN_SECRET_KEY`; без них админка не пускает никого. Подробности: [`docs/adr/0007-admin.md`](docs/adr/0007-admin.md).
 
 ## Тесты

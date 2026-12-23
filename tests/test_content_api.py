@@ -122,3 +122,44 @@ async def test_content_without_redis(
     assert response.status_code == 200
     assert response.json()["version"] == 1
     assert await session.scalar(select(ContentVersion.number)) == 1
+
+
+async def test_content_languages(
+    client: httpx.AsyncClient, session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    ru = await client.get("/content", params={"lang": "ru"})
+    en = await client.get("/content", params={"lang": "en"})
+    assert ru.json()["lang"] == "ru"
+    assert en.json()["lang"] == "en"
+    assert ru.headers["vary"] == "Accept-Language"
+    assert ru.json()["content"]["profile"]["position"] == "Python-разработчик"
+    assert en.json()["content"]["profile"]["position"] == "Python Developer"
+    assert en.json()["content"]["jobs"][0]["short_name"] == "SKOP LLC"
+    assert ru.json()["content"].keys() == en.json()["content"].keys()
+    assert "_en" not in ru.text
+    assert "_en" not in en.text
+    assert find_phones(en.text) == []
+
+    by_header = await client.get("/content", headers={"Accept-Language": "en-GB"})
+    assert by_header.json()["lang"] == "en"
+    explicit = await client.get(
+        "/content", params={"lang": "ru"}, headers={"Accept-Language": "en"}
+    )
+    assert explicit.json()["lang"] == "ru"
+    assert (await client.get("/content")).json()["lang"] == "ru"
+    assert (await client.get("/content", params={"lang": "de"})).status_code == 422
+
+
+async def test_old_version_is_russian(
+    client: httpx.AsyncClient, session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    await session.execute(
+        update(ContentVersion).values(payload={"schema": 1, "profile": {"name": "Д"}})
+    )
+    await session.commit()
+    await redis.flushdb()
+    body = (await client.get("/content", params={"lang": "en"})).json()
+    assert body["lang"] == "ru"
+    assert body["content"] == {"schema": 1, "profile": {"name": "Д"}}

@@ -64,10 +64,14 @@ class ProfileAdmin(DraftView, model=Profile):
     column_list: ClassVar[Any] = [Profile.name, Profile.position, Profile.nickname]
     column_labels: ClassVar[Any] = {
         Profile.name: "Имя",
+        Profile.name_en: "Имя (EN)",
         Profile.position: "Должность",
+        Profile.position_en: "Должность (EN)",
         Profile.nickname: "Ник",
         Profile.location: "Город",
+        Profile.location_en: "Город (EN)",
         Profile.about: "Обо мне",
+        Profile.about_en: "Обо мне (EN)",
         Profile.resume_updated_at: "Дата обновления резюме",
     }
 
@@ -82,6 +86,7 @@ class ContactAdmin(DraftView, model=Contact):
         Contact.value: "Значение",
         Contact.url: "Ссылка",
         Contact.label: "Подпись",
+        Contact.label_en: "Подпись (EN)",
         Contact.order: "Порядок",
     }
 
@@ -93,6 +98,7 @@ class LinkAdmin(DraftView, model=Link):
     column_default_sort: ClassVar[Any] = [(Link.order, False)]
     column_labels: ClassVar[Any] = {
         Link.title: "Название",
+        Link.title_en: "Название (EN)",
         Link.url: "Адрес",
         Link.order: "Порядок",
     }
@@ -104,6 +110,11 @@ def short_name_validator(form: Form, field: Field) -> None:
         validate_short_name(field.data or "")
     except ContentValidationError as error:
         raise StopValidation(error.message) from error
+
+
+def short_name_en_validator(form: Form, field: Field) -> None:
+    if field.data:
+        short_name_validator(form, field)
 
 
 class JobAdmin(DraftView, model=Job):
@@ -118,19 +129,30 @@ class JobAdmin(DraftView, model=Job):
     ]
     column_default_sort: ClassVar[Any] = [(Job.order, False)]
     form_excluded_columns: ClassVar[Any] = [Job.items]
-    form_args: ClassVar[Any] = {"short_name": {"validators": [short_name_validator]}}
+    form_args: ClassVar[Any] = {
+        "short_name": {"validators": [short_name_validator]},
+        "short_name_en": {"validators": [short_name_en_validator]},
+    }
     column_labels: ClassVar[Any] = {
         Job.company: "Компания",
+        Job.company_en: "Компания (EN)",
         Job.short_name: "Короткое название (до 12 знаков)",
+        Job.short_name_en: "Короткое название (EN, до 12 знаков)",
         Job.position: "Должность",
+        Job.position_en: "Должность (EN)",
         Job.start_date: "Начало",
         Job.end_date: "Окончание",
         Job.city: "Город",
+        Job.city_en: "Город (EN)",
         Job.website: "Сайт",
         Job.industry: "Отрасль",
+        Job.industry_en: "Отрасль (EN)",
         Job.project: "Проект",
+        Job.project_en: "Проект (EN)",
         Job.extra_projects: "Другие проекты",
+        Job.extra_projects_en: "Другие проекты (EN)",
         Job.technologies: "Технологии",
+        Job.technologies_en: "Технологии (EN)",
         Job.order: "Порядок",
         Job.items: "Пункты",
     }
@@ -147,6 +169,7 @@ class JobItemAdmin(DraftView, model=JobItem):
     column_labels: ClassVar[Any] = {
         JobItem.job: "Место работы",
         JobItem.text: "Текст",
+        JobItem.text_en: "Текст (EN)",
         JobItem.order: "Порядок",
     }
 
@@ -158,7 +181,9 @@ class SkillAdmin(DraftView, model=Skill):
     column_default_sort: ClassVar[Any] = [(Skill.order, False)]
     column_labels: ClassVar[Any] = {
         Skill.name: "Навык",
+        Skill.name_en: "Навык (EN)",
         Skill.level: "Уровень",
+        Skill.level_en: "Уровень (EN)",
         Skill.order: "Порядок",
     }
 
@@ -170,9 +195,13 @@ class EducationAdmin(DraftView, model=Education):
     column_default_sort: ClassVar[Any] = [(Education.order, False)]
     column_labels: ClassVar[Any] = {
         Education.level: "Уровень",
+        Education.level_en: "Уровень (EN)",
         Education.institution: "Учебное заведение",
+        Education.institution_en: "Учебное заведение (EN)",
         Education.city: "Город",
+        Education.city_en: "Город (EN)",
         Education.degree: "Специальность",
+        Education.degree_en: "Специальность (EN)",
         Education.year: "Год окончания",
         Education.order: "Порядок",
     }
@@ -185,7 +214,9 @@ class LanguageAdmin(DraftView, model=Language):
     column_default_sort: ClassVar[Any] = [(Language.order, False)]
     column_labels: ClassVar[Any] = {
         Language.name: "Язык",
+        Language.name_en: "Язык (EN)",
         Language.level: "Уровень",
+        Language.level_en: "Уровень (EN)",
         Language.native: "Родной",
         Language.order: "Порядок",
     }
@@ -198,8 +229,11 @@ class AchievementAdmin(DraftView, model=Achievement):
     column_default_sort: ClassVar[Any] = [(Achievement.order, False)]
     column_labels: ClassVar[Any] = {
         Achievement.title: "Заголовок",
+        Achievement.title_en: "Заголовок (EN)",
         Achievement.text: "Текст",
+        Achievement.text_en: "Текст (EN)",
         Achievement.result: "Результат",
+        Achievement.result_en: "Результат (EN)",
         Achievement.order: "Порядок",
     }
 
@@ -219,7 +253,9 @@ class BoardLineAdmin(DraftView, model=BoardLine):
     ]
     column_labels: ClassVar[Any] = {
         BoardLine.text: "Текст",
+        BoardLine.text_en: "Текст (EN)",
         BoardLine.source: "Подпись-источник",
+        BoardLine.source_en: "Подпись-источник (EN)",
         BoardLine.screen: "Экран",
         BoardLine.job: "Место работы",
         BoardLine.order: "Порядок",

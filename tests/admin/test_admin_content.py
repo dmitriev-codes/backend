@@ -115,6 +115,8 @@ def test_job_crud(admin: TestClient, in_session: InSession) -> None:
         ({"short_name": "Тринадцать зн"}, "short_name", "длиннее 12"),
         ({"end_date": "2023-12-31"}, "end_date", "раньше даты начала"),
         ({"project": "звоните +7 912 345-67-89"}, "project", "телефон"),
+        ({"short_name_en": "Thirteen char"}, "short_name_en", "длиннее 12"),
+        ({"project_en": "call +7 912 345-67-89"}, "project_en", "телефон"),
     ],
 )
 def test_validation_on_save(
@@ -128,6 +130,18 @@ def test_validation_on_save(
     assert response.status_code == 400
     assert message in response.text
     assert jobs(in_session) == []
+
+
+def test_english_fields_saved(admin: TestClient, in_session: InSession) -> None:
+    response = create_job(
+        admin, company_en="Example LLC", short_name_en="Example", short_name=""
+    )
+    assert response.status_code == 400
+    response = create_job(admin, company_en="Example LLC", short_name_en="Example")
+    assert response.status_code == 302
+    [job] = jobs(in_session)
+    assert (job.company_en, job.short_name_en) == ("Example LLC", "Example")
+    assert "Компания (EN)" in admin.get(f"/admin/job/edit/{job.id}").text
 
 
 def test_validation_on_edit(admin: TestClient, in_session: InSession) -> None:

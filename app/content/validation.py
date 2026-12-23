@@ -71,6 +71,11 @@ def validate_record(model: type[Base], data: Mapping[str, Any]) -> dict[str, str
             validate_short_name(data.get("short_name") or "")
         except ContentValidationError as error:
             errors.setdefault(error.field, error.message)
+        if data.get("short_name_en"):
+            try:
+                validate_short_name(data["short_name_en"], "short_name_en")
+            except ContentValidationError as error:
+                errors.setdefault(error.field, error.message)
         try:
             validate_dates(data.get("start_date"), data.get("end_date"))
         except ContentValidationError as error:
@@ -95,6 +100,8 @@ def validate_snapshot(snapshot: dict[str, Any]) -> None:
         validate_no_phone(text, path)
     for index, job in enumerate(snapshot.get("jobs", [])):
         validate_short_name(job["short_name"], f"jobs[{index}].short_name")
+        if job.get("short_name_en"):
+            validate_short_name(job["short_name_en"], f"jobs[{index}].short_name_en")
         validate_dates(
             date.fromisoformat(job["start_date"]),
             date.fromisoformat(job["end_date"]) if job["end_date"] else None,
