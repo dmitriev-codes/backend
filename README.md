@@ -1,6 +1,6 @@
-# Бэкенд сайта-визитки
+# Бэкенд сайта Данила Дмитриева
 
-FastAPI-приложение сайта-визитки: `/health`, OpenAPI, модели содержимого, миграции, начальные данные из резюме, админка с публикацией и историей, API опубликованного содержимого с кэшем в Redis. Экранов, PDF, созвонов и активности пока нет.
+FastAPI-приложение сайта Данила Дмитриева: `/health`, OpenAPI, модели содержимого, миграции, начальные данные из резюме, админка с публикацией и историей, API опубликованного содержимого с кэшем в Redis, резюме в JSON, тексте для curl и PDF (воркер Celery). Созвонов и активности пока нет.
 
 ## Запуск одной командой
 
@@ -42,6 +42,12 @@ uv run python -m app.seed        # загрузить резюме с перев
 
 - `GET /content?lang=ru|en` — текущая опубликованная версия на выбранном языке: `{"version", "published_at", "lang", "content"}`. Без `lang` язык берётся из `Accept-Language`, по умолчанию русский; пустой перевод заменяется русским текстом. Кэшируется в Redis на `CONTENT_CACHE_TTL` секунд (по умолчанию 3600), публикация и откат сбрасывают кэш. Пока ничего не опубликовано, ответ 404.
 - Админка — отдельное приложение `uvicorn app.admin.main:app` на SQLAdmin, наружу не публикуется, вход через SSH-туннель и пароль. Нужны `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` (`uv run python -m app.admin.hash_password`) и `ADMIN_SECRET_KEY`; без них админка не пускает никого. Подробности: [`docs/adr/0007-admin.md`](docs/adr/0007-admin.md).
+
+## Резюме: JSON, curl, PDF
+
+- `GET /resume.json` и `GET /resume.txt` — опубликованная версия резюме в JSON и чеком в 64 знака для `curl`; язык из `?lang=ru|en` или `Accept-Language`. Лимит 60 запросов в минуту на IP, дальше 429 с `Retry-After`. Подробности: [`docs/adr/0009-resume.md`](docs/adr/0009-resume.md).
+- `POST /resume/pdf` ставит сборку PDF в очередь и возвращает шаги, `GET /resume/pdf/{job_id}` отдаёт статус с настоящими шагами, `GET /resume/files/{version}/{lang}.pdf` — готовый файл. Файл лежит в S3-совместимом хранилище под ключом `resume/v{version}/{lang}.pdf`, поэтому новая публикация сразу даёт новый файл.
+- Воркер: `uv run celery -A app.worker worker`. Переменные: `CELERY_BROKER_URL` (RabbitMQ), `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `PDF_JOB_TTL` (секунд, по умолчанию 3600).
 
 ## Тесты
 
