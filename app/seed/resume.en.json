@@ -5,7 +5,7 @@
     "position": "Python Developer",
     "nickname": "senss",
     "location": "Moscow, open to remote work, open to occasional business trips",
-    "about": "Senior/Middle+ Python developer. I own the product end to end: backend, interfaces, infrastructure, from defining the task to release and support in production.\n\nWhat I do:\n- design architecture and launch services from scratch, work through other people's code and develop it without stopping the product\n- build REST APIs on FastAPI and Django, asynchronous services, queues and background tasks (RabbitMQ, Redis, Celery)\n- build interfaces with React + TypeScript: personal accounts, admin panels, dashboards, as well as Telegram bots and mini apps\n- integrate external services: banks, acquiring, exchange rates, electronic signature. I build in retries, idempotency and reconciliation so that data is not lost when something fails\n- design PostgreSQL schemas, write migrations, optimize queries\n- set up Docker, GitLab CI/CD, Nginx, logs in Grafana, and analyze incidents\n- write tests (pytest) and documentation, and do code review\n\nI use AI agents at work (Claude Code, Cursor): I set the task, check the result and am personally responsible for the code. 2nd place at the AGORA HACK 2022 hackathon.",
+    "about": "Senior/Middle+ Python developer. I own the product end to end: backend, interfaces, infrastructure, from defining the task to release and support in production.\n\nWhat I do:\n- design architecture and launch services from scratch, work through other people's code and develop it without stopping the product\n- build REST APIs on FastAPI and Django, asynchronous services, queues and background tasks (RabbitMQ, Redis, Celery)\n- build interfaces with React + TypeScript: user portals, admin panels, dashboards, as well as Telegram bots and mini apps\n- integrate external services: banks, acquiring, exchange rates, electronic signature. I build in retries, idempotency and reconciliation so that data is not lost when something fails\n- design PostgreSQL schemas, write migrations, optimize queries\n- set up Docker, GitLab CI/CD, Nginx, logs in Grafana, and analyze incidents\n- write tests (pytest) and documentation, and do code review\n\nI use AI agents at work (Claude Code, Cursor): I set the task, check the result and am personally responsible for the code. 2nd place at the AGORA HACK 2022 hackathon.",
     "resume_updated_at": "2026-12-22T21:20:00+03:00"
   },
   "contacts": [
@@ -13,7 +13,7 @@
       "kind": "telegram",
       "value": "@dmitriev_work",
       "url": "https://t.me/dmitriev_work",
-      "label": "preferred way to contact",
+      "label": "preferred contact method",
       "order": 1
     },
     {
@@ -41,15 +41,15 @@
       "city": "Moscow",
       "website": null,
       "industry": "Metallurgy, metalworking\n• Precious, noble and rare metals (promotion, wholesale trade)",
-      "project": "A closed B2B platform where companies conclude over-the-counter deals in metals and currency and run international settlements. Settlements are backed by foreign trade contracts (FTC), and counterparties abroad can also be paid in digital currency. The whole cycle is in one product: counterparty check and contract, price fixing against the market, signing, payments, delivery, positions and reporting. In effect, the front, middle and back office of trading under one roof, plus deal chats, tasks, documents and calls. More than 10 microservices in production.",
+      "project": "A closed B2B platform where companies conclude over-the-counter deals in metals and currency and run international settlements. Settlements are backed by foreign trade deals, and counterparties abroad can also be paid in digital currency. The whole cycle is in one product: counterparty check and contract, price fixing against the market, signing, payments, delivery, positions and reporting. In effect, the front, middle and back office of trading under one roof, plus deal chats, tasks, documents and calls. More than 10 microservices in production.",
       "items": [
         "Launched the platform's backend from scratch and remained its lead author. Started 6 of 9 repositories, wrote more code than anyone on the team, and the first four services went into production 10 days after the first commit",
         "Was the main initiator of backend technical decisions: how to split the system into services, events via RabbitMQ, API contracts, and a shared framework on which the team built the other services",
         "Designed the deals module. Following my architecture and documentation, the team built 250 endpoints and 950 tests",
         "Took on the riskiest part: consistency of deals and money between services. A deal is neither lost nor created twice, even if a neighboring service is down (idempotent handlers, retries with growing back-off, background reconciliation, optimistic locking)",
-        "Alone built the price-fixing service on which deals are calculated. From first commit to production in two weeks",
+        "Single-handedly built the price-fixing service used to calculate deals. From first commit to production in two weeks",
         "Launched real-time features: a Socket.IO chat that scales across several instances through Redis, and a push notification service on Celery with automatic retries",
-        "Put releases on a conveyor: CI/CD in 9 repositories, stage and prod by tags, Nginx gateway, logs in Grafana."
+        "Made releases routine: CI/CD in 9 repositories, stage and prod by tags, Nginx gateway, logs in Grafana."
       ],
       "extra_projects": null,
       "technologies": "Python 3.13, FastAPI, Django, DRF, asyncio, SQLAlchemy 2, Alembic, Pydantic, PostgreSQL, PgBouncer, RabbitMQ, Redis, Celery, Socket.IO, WebSocket, Pytest, Docker, GitLab CI, Nginx, Grafana, Loki",
@@ -64,12 +64,12 @@
       "city": "Moscow",
       "website": "jobs.qiwi.com/",
       "industry": "Information technology, system integration, internet\n• Internet company (search engines, payment systems, social networks, informational and entertainment resources, website promotion and more)",
-      "project": "QIWI group's cloud platform for settlements and payments for housing and utilities: 2 million personal accounts, 108 cities, 78 regions, millions of accounts. Management companies, resource suppliers and settlement centers keep charges in it, residents submit meter readings and pay online, money is distributed among suppliers, and payments are fiscalized under 54-FZ. My part is payments: the gateway, bank reconciliations, charge storage, public API. About 10 services of different generations, team of 7 people.",
+      "project": "QIWI group's cloud platform for settlements and payments for housing and utilities: 2 million personal accounts, 108 cities, 78 regions, millions of bills. Management companies, resource suppliers and settlement centers manage billing in it, residents submit meter readings and pay online, money is distributed among suppliers, and payments are fiscalized under 54-FZ. My part is payments: the gateway, bank reconciliations, charge storage, public API. About 10 services of different generations, team of 7 people.",
       "items": [
-        "Split the old bank-statement processing monolith into several microservices. Redundant operations and calls to long-unsupported systems were removed, files moved to MinIO, and tests appeared",
+        "Split the old monolith for processing bank payment registers into several microservices. Redundant operations and calls to long-unsupported systems were removed, files moved to MinIO, and tests were added",
         "Made the payment aggregator resilient to provider failures: an error on their side no longer brings the service down, and after a 5xx the connection recovers on its own",
         "Brought T-Bank acquiring and the non-bank payment operator “Tvoi Platezhi” into the gateway with 3DS and tokenization, so the next payment goes through without entering the card. Added SBP (Faster Payments System) and receipt data to the public API",
-        "Reconciled money with banks: found discrepancies in commissions, fixed the calculation algorithm and covered it with tests, and scheduled exports for cards and SBP",
+        "Reconciled funds with banks: found discrepancies in fees, fixed the calculation algorithm and covered it with tests, and scheduled exports for cards and SBP",
         "Built a shared cache service with request rate limiting, used by the other services of the platform",
         "Launched the order service for the housing-services marketplace: order lifecycle, limits, webhooks to contractors, background tasks, metrics",
         "Kept production running: releases of five services, code review, incident analysis from logs and hotfixes"
@@ -92,7 +92,7 @@
         "Wrote the server side for submission and approval (a request goes up the chain of managers through the structure; 15 request types are assembled from DOCX templates into PDF with an approval sheet)",
         "Introduced electronic signature via Gosklyuch (a background task tracks the status and resends on error); for vice-rectors made batch signing by certificate",
         "Automated HR routine work (annual leave plan, T-7 form and schedule in Excel, nightly sync with the HR system, emails with leave confirmations and reminders)",
-        "Built a role model with 6 roles (employees, secretaries, managers, acting heads, HR department, vice-rectors); temporary rights are removed on schedule. I also built the cabinet interfaces myself on Django templates",
+        "Built a role model with 6 roles (employees, secretaries, managers, acting heads, HR department, vice-rectors); temporary rights are removed on schedule. I also built the portal interfaces myself on Django templates",
         "Sped up mass processing of requests (indexes, rewrote slow queries, fixed N+1)",
         "Added login via the KFU personal account and via WebAuthn key, and set rate limits on external endpoints"
       ],
@@ -109,11 +109,11 @@
       "city": "Almetyevsk",
       "website": null,
       "industry": "Automotive business\n• Auto parts, tires (retail)",
-      "project": "Online store of auto parts, with a catalog of up to 50,000 items and search by article number and analogs. Developed together with a backend developer and a frontend developer.",
+      "project": "Online store of auto parts, with a catalog of up to 50,000 items and search by part number and analogs. Developed together with a backend developer and a frontend developer.",
       "items": [
-        "Connected the store to suppliers, so availability, lead time and price by article are pulled in automatically (API, price list uploads, markup)",
-        "Turned the Django admin into a working place for managers: orders, statuses, role-based permissions, Excel exports",
-        "Changed the schema on a live database: data migration, duplicate cleanup, article uniqueness",
+        "Connected the store to suppliers, so availability, lead time and price by part number are pulled in automatically (API, price list uploads, markup)",
+        "Turned the Django admin into a workspace for managers: orders, statuses, role-based permissions, Excel exports",
+        "Changed the schema on a live database: data migration, duplicate cleanup, part number uniqueness",
         "Rolled out releases and kept the server running: GitLab CI, Docker Compose, Nginx, backups"
       ],
       "extra_projects": null,
@@ -230,7 +230,7 @@
   ],
   "education": [
     {
-      "level": "Higher",
+      "level": "Higher education",
       "institution": "Kazan (Volga Region) Federal University",
       "city": "Kazan",
       "degree": "Bachelor",
@@ -273,14 +273,14 @@
       "order": 5,
       "job": "QIWI Ltd",
       "source": "QIWI Ltd, 2024 – 2026",
-      "text": "Split the old bank-statement processing monolith into several microservices."
+      "text": "Split the old monolith for processing bank payment registers into several microservices."
     },
     {
       "screen": "experience",
       "order": 1,
       "job": "SKOP LLC",
       "source": "SKOP LLC, 2026 – present",
-      "text": "Put releases on a conveyor: CI/CD in 9 repositories, stage and prod by tags, Nginx gateway, logs in Grafana."
+      "text": "Made releases routine: CI/CD in 9 repositories, stage and prod by tags, Nginx gateway, logs in Grafana."
     },
     {
       "screen": "experience",
@@ -294,7 +294,7 @@
       "order": 4,
       "job": "Mega Motors",
       "source": "Mega Motors, 2021 – 2023",
-      "text": "Connected the store to suppliers, so availability, lead time and price by article are pulled in automatically (API, price list uploads, markup)"
+      "text": "Connected the store to suppliers, so availability, lead time and price by part number are pulled in automatically (API, price list uploads, markup)"
     }
   ]
 }
