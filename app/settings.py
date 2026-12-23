@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     database_url: PostgresDsn
     redis_url: RedisDsn
     site_url: HttpUrl
+    root_path: str = ""
 
 
 @lru_cache
