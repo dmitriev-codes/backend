@@ -9,6 +9,8 @@ WORKDIR /app
 RUN pip install --no-cache-dir uv==0.13.6
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
+COPY alembic.ini ./
+COPY migrations ./migrations
 COPY app ./app
 USER 10001:10001
 EXPOSE 8000

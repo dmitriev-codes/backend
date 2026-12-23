@@ -4,10 +4,13 @@ version = "0.1.0"
 description = "Бэкенд сайта-визитки"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.14,<2",
     "asyncpg>=0.30,<1",
     "fastapi>=0.115,<1",
+    "itsdangerous>=2.2,<3",
     "pydantic-settings>=2.7,<3",
     "redis>=5.2,<7",
+    "sqladmin>=0.34,<1",
     "sqlalchemy[asyncio]>=2.0,<3",
     "uvicorn>=0.34,<1",
 ]
@@ -17,6 +20,7 @@ dev = [
     "httpx>=0.28,<1",
     "mypy>=1.14,<2",
     "pytest>=8.3,<10",
+    "pytest-asyncio>=1.0,<2",
     "pytest-cov>=6,<8",
     "ruff>=0.9,<1",
 ]
@@ -25,6 +29,9 @@ dev = [
 testpaths = ["tests"]
 pythonpath = ["."]
 markers = ["integration: requires real PostgreSQL and Redis configured through environment"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 
 [tool.coverage.run]
 source = ["app"]
