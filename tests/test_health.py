@@ -19,7 +19,7 @@ def services() -> Services:
     database.connect.return_value.__aenter__.return_value = connection
     redis = AsyncMock(spec=Redis)
     redis.ping = AsyncMock(return_value=True)
-    return Services(database=database, redis=redis)
+    return Services(database=database, redis=redis, sessionmaker=MagicMock())
 
 
 @pytest.mark.parametrize(

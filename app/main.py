@@ -9,9 +9,11 @@ from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app.api.content import router as content_router
+from app.db import create_engine, create_sessionmaker
 from app.settings import get_settings
 
 
@@ -19,20 +21,19 @@ from app.settings import get_settings
 class Services:
     database: AsyncEngine
     redis: Redis
+    sessionmaker: async_sessionmaker[AsyncSession]
 
 
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
-    database = create_async_engine(
-        str(settings.database_url),
-        connect_args={"timeout": 2, "command_timeout": 2},
-        pool_timeout=2,
-    )
+    database = create_engine(settings)
     redis = Redis.from_url(
         str(settings.redis_url), socket_connect_timeout=2, socket_timeout=2
     )
-    application.state.services = Services(database=database, redis=redis)
+    application.state.services = Services(
+        database=database, redis=redis, sessionmaker=create_sessionmaker(database)
+    )
     try:
         yield
     finally:
@@ -77,6 +78,7 @@ def create_app() -> FastAPI:
         root_path=get_settings().root_path,
     )
     application.add_middleware(PrefixStrippedPath)
+    application.include_router(content_router)
     return application
 
 
