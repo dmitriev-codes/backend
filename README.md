@@ -45,3 +45,17 @@ docker run --rm -p 8000:8000 --env-file .env business-card-backend
 ```
 
 В контейнере `localhost` указывает на сам контейнер: используйте имена сервисов Compose либо `host.docker.internal` для зависимостей на хосте. Образ работает без root. Решения: [`docs/adr/0001-stack.md`](docs/adr/0001-stack.md).
+
+## Выкладка
+
+Выкладка автоматическая, вручную ничего запускать не нужно. Workflow `.github/workflows/ci.yml`:
+
+1. `checks` — линтеры, типы, тесты и сборка образа без публикации. На PR выполняется только эта часть.
+2. `publish` — после зелёных проверок на `main` собирает образ `linux/amd64` и публикует `ghcr.io/dmitriev-codes/backend` с тегами `<sha коммита>` и `latest`. Вход в GHCR — через `GITHUB_TOKEN` с правом `packages: write`.
+3. `deploy` — в окружении `production` по SSH вызывает на сервере `/opt/personal-site/bin/deploy backend <sha>`. Скрипт ставит репозиторий `infra`: он скачивает образ, записывает тег и перезапускает сервис с ожиданием healthcheck.
+
+В окружении `production` должны быть заданы секреты `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS` и переменные `DEPLOY_HOST`, `DEPLOY_USER`. Если чего-то нет, job падает с названием недостающего значения; сами значения в лог не выводятся. Хост проверяется по `known_hosts`, без доверия при первом подключении.
+
+На сервере backend работает за nginx под префиксом `/api` (`ROOT_PATH=/api`). uvicorn принимает `X-Forwarded-Proto` только от адресов из `FORWARDED_ALLOW_IPS`, поэтому редиректы и ссылки документации используют `https`. Это проверяет `tests/test_proxy.py`.
+
+Как проверить после слияния: в Actions jobs `publish` и `deploy` зелёные, в Packages есть образ с тегом коммита, `https://<домен>/api/health` отвечает 200. Откат — перезапуск `deploy` для нужного коммита. Решение: [`docs/adr/0003-deployment.md`](docs/adr/0003-deployment.md).

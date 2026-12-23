@@ -10,6 +10,7 @@ from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.settings import get_settings
 
@@ -54,12 +55,29 @@ class Health(BaseModel):
     services: ServiceHealth
 
 
+class PrefixStrippedPath:
+    """Restore the root path that the reverse proxy removed from the request path."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        root_path = scope.get("root_path", "")
+        if scope["type"] in ("http", "websocket") and root_path:
+            path = scope["path"]
+            if path != root_path and not path.startswith(f"{root_path}/"):
+                scope = {**scope, "path": root_path + path}
+        await self.app(scope, receive, send)
+
+
 def create_app() -> FastAPI:
-    return FastAPI(
+    application = FastAPI(
         title="Сайт-визитка",
         lifespan=lifespan,
         root_path=get_settings().root_path,
     )
+    application.add_middleware(PrefixStrippedPath)
+    return application
 
 
 app = create_app()
