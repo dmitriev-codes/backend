@@ -254,12 +254,42 @@ async def _links(session: AsyncSession) -> bool:
     return changed
 
 
+# Неточные места первого перевода: старый текст → новый.
+WORDING = (
+    ("price fixing against the market", "locking in the market price"),
+    ("price-fixing service", "price-locking service"),
+    ("fiscalized under 54-FZ", "fiscalized under Federal Law 54-FZ"),
+)
+
+
+async def _wording(session: AsyncSession) -> bool:
+    """Price fixing по-английски значит ценовой сговор; 54-ФЗ — федеральный закон."""
+    changed = False
+    jobs = await session.scalars(select(Job).options(selectinload(Job.items)))
+    rows: list[tuple[Any, str]] = []
+    for job in jobs:
+        rows.append((job, "project_en"))
+        rows += [(item, "text_en") for item in job.items]
+    for row, field in rows:
+        text = getattr(row, field)
+        if not text:
+            continue
+        new = text
+        for old, replacement in WORDING:
+            new = new.replace(old, replacement)
+        if new != text:
+            setattr(row, field, new)
+            changed = True
+    return changed
+
+
 # Правки уже загруженных данных: каждая применяется к базе один раз, по
 # идентификатору. Резюме в файлах уже содержит их результат, поэтому на пустой
 # базе они только отмечаются применёнными.
 PATCHES: dict[str, Callable[[AsyncSession], Awaitable[bool]]] = {
     "2026-12-24-goskey": _goskey,
     "2026-12-24-links": _links,
+    "2026-12-24-wording": _wording,
 }
 
 

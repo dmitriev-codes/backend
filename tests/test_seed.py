@@ -19,7 +19,15 @@ from app.models import (
     Profile,
     SeedPatch,
 )
-from app.seed import PATCHES, SEED_EN_FILE, SEED_FILE, TRANSLATED, load, read_seed
+from app.seed import (
+    PATCHES,
+    SEED_EN_FILE,
+    SEED_FILE,
+    TRANSLATED,
+    WORDING,
+    load,
+    read_seed,
+)
 from app.seed.__main__ import main
 from app.settings import get_settings
 
@@ -359,3 +367,35 @@ async def test_load_keeps_links_in_draft_with_admin_edits(
     assert await load(session, redis) is None
     assert await session.scalar(select(func.count(Link.id))) == 4
     assert await session.scalar(select(func.count(ContentVersion.id))) == 2
+
+
+def test_translation_has_no_price_fixing() -> None:
+    raw = SEED_EN_FILE.read_text(encoding="utf-8")
+    for old, new in WORDING:
+        assert old not in raw
+        assert new in raw
+
+
+@pytest.mark.integration
+async def test_load_fixes_wording_once(session: AsyncSession, redis: Redis) -> None:
+    await load(session, redis)
+    for old, new in WORDING:
+        for model, column in ((Job, Job.project_en), (JobItem, JobItem.text_en)):
+            await session.execute(
+                update(model)
+                .where(column.contains(new))
+                .values({column: func.replace(column, new, old)})
+            )
+    await session.execute(delete(SeedPatch).where(SeedPatch.id == "2026-12-24-wording"))
+    await session.commit()
+    old_version = await publish(session, redis, comment="старый перевод")
+    assert "price fixing" in str(old_version.payload)
+
+    version = await load(session, redis)
+    assert version is not None
+    assert version.number == 3
+    payload = str(version.payload)
+    assert "price fixing" not in payload
+    assert "price-fixing" not in payload
+    assert all(new in payload for _, new in WORDING)
+    assert await load(session, redis) is None
