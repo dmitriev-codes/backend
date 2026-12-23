@@ -26,9 +26,19 @@
   ],
   "links": [
     {
+      "title": "GitHub",
+      "url": "https://github.com/senss1337",
+      "order": 1
+    },
+    {
+      "title": "LinkedIn",
+      "url": "https://linkedin.com/in/danil-dmitriev-dev",
+      "order": 2
+    },
+    {
       "title": "Telegram",
       "url": "https://t.me/dmitriev_work",
-      "order": 1
+      "order": 3
     }
   ],
   "jobs": [

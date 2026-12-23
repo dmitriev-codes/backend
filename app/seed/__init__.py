@@ -232,11 +232,34 @@ async def _goskey(session: AsyncSession) -> bool:
     return bool(items)
 
 
+async def _links(session: AsyncSession) -> bool:
+    """Добавить ссылки GitHub и LinkedIn и выставить порядок ссылок из резюме."""
+    by_url = {link.url: link for link in await session.scalars(select(Link))}
+    changed = False
+    for item in read_seed()["links"]:
+        link = by_url.get(item["url"])
+        if link is None:
+            session.add(
+                Link(
+                    title=item["title"],
+                    title_en=item["title"],
+                    url=item["url"],
+                    order=item["order"],
+                )
+            )
+            changed = True
+        elif link.order != item["order"]:
+            link.order = item["order"]
+            changed = True
+    return changed
+
+
 # Правки уже загруженных данных: каждая применяется к базе один раз, по
 # идентификатору. Резюме в файлах уже содержит их результат, поэтому на пустой
 # базе они только отмечаются применёнными.
 PATCHES: dict[str, Callable[[AsyncSession], Awaitable[bool]]] = {
     "2026-12-24-goskey": _goskey,
+    "2026-12-24-links": _links,
 }
 
 

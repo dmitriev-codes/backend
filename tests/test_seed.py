@@ -1,5 +1,6 @@
 import re
 from datetime import UTC, datetime
+from typing import Any
 
 import pytest
 from redis.asyncio import Redis
@@ -7,12 +8,14 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.content import find_phones, publish
+from app.content.i18n import Lang, localize
 from app.models import (
     Base,
     BoardScreen,
     ContentVersion,
     Job,
     JobItem,
+    Link,
     Profile,
     SeedPatch,
 )
@@ -276,4 +279,82 @@ async def test_load_keeps_patch_in_draft_with_admin_edits(
     assert await load(session, redis) is None
     texts = list(await session.scalars(select(JobItem.text_en)))
     assert not any("Gosklyuch" in (text or "") for text in texts)
+    assert await session.scalar(select(func.count(ContentVersion.id))) == 2
+
+
+LINKS = [
+    ("GitHub", "https://github.com/senss1337"),
+    ("LinkedIn", "https://linkedin.com/in/danil-dmitriev-dev"),
+    ("Telegram", "https://t.me/dmitriev_work"),
+]
+
+
+def _links(content: dict[str, Any], lang: Lang) -> list[tuple[str, str]]:
+    links = localize({"content": content}, lang)["content"]["links"]
+    return [(link["title"], link["url"]) for link in links]
+
+
+def test_seed_links_are_same_in_both_languages() -> None:
+    for path in (SEED_FILE, SEED_EN_FILE):
+        links = sorted(read_seed(path)["links"], key=lambda link: link["order"])
+        assert [(link["title"], link["url"]) for link in links] == LINKS
+
+
+async def _before_links(session: AsyncSession) -> None:
+    await session.execute(delete(Link).where(Link.url != LINKS[2][1]))
+    await session.execute(update(Link).values(order=1))
+    await session.execute(delete(SeedPatch).where(SeedPatch.id == "2026-12-24-links"))
+    await session.commit()
+
+
+@pytest.mark.integration
+async def test_load_publishes_links_once(session: AsyncSession, redis: Redis) -> None:
+    first = await load(session, redis)
+    assert first is not None
+    assert _links(first.payload, "ru") == LINKS
+    assert _links(first.payload, "en") == LINKS
+    await _before_links(session)
+    old = await publish(session, redis, comment="без ссылок")
+    assert _links(old.payload, "en") == [LINKS[2]]
+
+    version = await load(session, redis)
+    assert version is not None
+    assert version.number == 3
+    assert _links(version.payload, "ru") == LINKS
+    assert _links(version.payload, "en") == LINKS
+    assert await load(session, redis) is None
+    assert await session.scalar(select(func.count(Link.id))) == 3
+
+
+@pytest.mark.integration
+async def test_load_does_not_restore_deleted_link(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    await _before_links(session)
+    await publish(session, redis, comment="без ссылок")
+    await load(session, redis)
+    await session.execute(delete(Link).where(Link.title == "LinkedIn"))
+    await session.commit()
+    version = await publish(session, redis, comment="удалил в админке")
+
+    assert await load(session, redis) is None
+    assert _links(version.payload, "en") == [LINKS[0], LINKS[2]]
+    assert await session.scalar(select(func.count(Link.id))) == 2
+
+
+@pytest.mark.integration
+async def test_load_keeps_links_in_draft_with_admin_edits(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    await _before_links(session)
+    await publish(session, redis, comment="без ссылок")
+    profile = await session.get(Profile, 1)
+    assert profile is not None
+    profile.position = "Изменено в админке"
+    await session.commit()
+
+    assert await load(session, redis) is None
+    assert await session.scalar(select(func.count(Link.id))) == 3
     assert await session.scalar(select(func.count(ContentVersion.id))) == 2
