@@ -15,6 +15,13 @@ class Settings(BaseSettings):
     admin_username: str | None = None
     admin_password_hash: SecretStr | None = None
     admin_secret_key: SecretStr | None = None
+    celery_broker_url: SecretStr | None = None
+    s3_endpoint_url: str | None = None
+    s3_bucket: str = "resume"
+    s3_region: str = "us-east-1"
+    s3_access_key_id: SecretStr | None = None
+    s3_secret_access_key: SecretStr | None = None
+    pdf_job_ttl: int = 3600
 
 
 @lru_cache
