@@ -2,6 +2,7 @@
 
 import json
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,7 @@ from app.models import (
     Link,
     Profile,
     PublishedContent,
+    SeedPatch,
     Skill,
 )
 
@@ -218,6 +220,42 @@ async def apply_translation(
     return changed
 
 
+async def _goskey(session: AsyncSession) -> bool:
+    """Госключ в первом переводе был транслитом Gosklyuch."""
+    items = list(
+        await session.scalars(
+            select(JobItem).where(JobItem.text_en.contains("Gosklyuch"))
+        )
+    )
+    for item in items:
+        item.text_en = (item.text_en or "").replace("Gosklyuch", "Goskey")
+    return bool(items)
+
+
+# Правки уже загруженных данных: каждая применяется к базе один раз, по
+# идентификатору. Резюме в файлах уже содержит их результат, поэтому на пустой
+# базе они только отмечаются применёнными.
+PATCHES: dict[str, Callable[[AsyncSession], Awaitable[bool]]] = {
+    "2026-12-24-goskey": _goskey,
+}
+
+
+async def apply_patches(session: AsyncSession) -> bool:
+    """Применить новые правки; вернуть True, если изменились данные."""
+    done = set(await session.scalars(select(SeedPatch.id)))
+    changed = False
+    for patch_id, patch in PATCHES.items():
+        if patch_id in done:
+            continue
+        changed |= await patch(session)
+        session.add(SeedPatch(id=patch_id))
+    return changed
+
+
+def _mark_patches_applied(session: AsyncSession) -> None:
+    session.add_all(SeedPatch(id=patch_id) for patch_id in PATCHES)
+
+
 def _russian(content: dict[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = localize({"content": content}, "ru")["content"]
     result.pop("schema", None)
@@ -258,15 +296,17 @@ async def load(
         session.add_all(build_objects(ru))
         await session.flush()
         await apply_translation(session, ru, en)
+        _mark_patches_applied(session)
         return await publish(session, redis, comment=SEED_COMMENT, author=SEED_AUTHOR)
     if not has_profile:
         return None
     publishable = await _draft_is_published(session)
-    if not await apply_translation(session, ru, en):
-        return None
-    if not publishable:
+    changed = await apply_translation(session, ru, en)
+    changed |= await apply_patches(session)
+    if not changed or not publishable:
         await session.commit()
-        logger.warning("translation saved to draft, publish it from the admin")
+        if changed:
+            logger.warning("seed changes saved to draft, publish them from the admin")
         return None
     return await publish(
         session, redis, comment=TRANSLATION_COMMENT, author=SEED_AUTHOR

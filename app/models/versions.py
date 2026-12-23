@@ -41,3 +41,14 @@ class PublishedContent(Base):
     )
 
     version: Mapped[ContentVersion] = relationship()
+
+
+class SeedPatch(Base):
+    """Правка начальных данных, уже применённая к заполненной базе."""
+
+    __tablename__ = "seed_patches"
+
+    id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    applied_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

@@ -3,12 +3,20 @@ from datetime import UTC, datetime
 
 import pytest
 from redis.asyncio import Redis
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.content import find_phones, publish
-from app.models import Base, BoardScreen, ContentVersion, Job, Profile
-from app.seed import SEED_EN_FILE, SEED_FILE, TRANSLATED, load, read_seed
+from app.models import (
+    Base,
+    BoardScreen,
+    ContentVersion,
+    Job,
+    JobItem,
+    Profile,
+    SeedPatch,
+)
+from app.seed import PATCHES, SEED_EN_FILE, SEED_FILE, TRANSLATED, load, read_seed
 from app.seed.__main__ import main
 from app.settings import get_settings
 
@@ -214,3 +222,58 @@ async def test_load_keeps_admin_edits_and_unpublished_draft(
     assert profile.position_en is None
     assert profile.name_en == "Danil Dmitriev"
     assert await session.scalar(select(func.count(ContentVersion.id))) == 1
+
+
+def test_translation_has_no_transliteration() -> None:
+    raw = SEED_EN_FILE.read_text(encoding="utf-8")
+    assert "Gosklyuch" not in raw
+
+
+@pytest.mark.integration
+async def test_load_marks_patches_on_empty_database(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    assert set(await session.scalars(select(SeedPatch.id))) == set(PATCHES)
+
+
+async def _old_goskey(session: AsyncSession) -> None:
+    await session.execute(
+        update(JobItem)
+        .where(JobItem.text_en.contains("Goskey"))
+        .values(text_en=func.replace(JobItem.text_en, "Goskey", "Gosklyuch"))
+    )
+    await session.execute(delete(SeedPatch))
+    await session.commit()
+
+
+@pytest.mark.integration
+async def test_load_patches_published_data(session: AsyncSession, redis: Redis) -> None:
+    await load(session, redis)
+    await _old_goskey(session)
+    await publish(session, redis, comment="старый перевод")
+
+    version = await load(session, redis)
+    assert version is not None
+    assert version.number == 3
+    assert "Gosklyuch" not in str(version.payload)
+    assert "Goskey" in str(version.payload)
+    assert await load(session, redis) is None
+
+
+@pytest.mark.integration
+async def test_load_keeps_patch_in_draft_with_admin_edits(
+    session: AsyncSession, redis: Redis
+) -> None:
+    await load(session, redis)
+    await _old_goskey(session)
+    await publish(session, redis, comment="старый перевод")
+    profile = await session.get(Profile, 1)
+    assert profile is not None
+    profile.position = "Изменено в админке"
+    await session.commit()
+
+    assert await load(session, redis) is None
+    texts = list(await session.scalars(select(JobItem.text_en)))
+    assert not any("Gosklyuch" in (text or "") for text in texts)
+    assert await session.scalar(select(func.count(ContentVersion.id))) == 2

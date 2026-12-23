@@ -90,7 +90,7 @@
       "project": "University leave-request system for employees (otpusk.kpfu.ru), about 5,000–10,000 users: submission, approval, electronic signature, annual leave planning.",
       "items": [
         "Wrote the server side for submission and approval (a request goes up the chain of managers through the structure; 15 request types are assembled from DOCX templates into PDF with an approval sheet)",
-        "Introduced electronic signature via Gosklyuch (a background task tracks the status and resends on error); for vice-rectors made batch signing by certificate",
+        "Introduced electronic signature via Goskey (a background task tracks the status and resends on error); for vice-rectors made batch signing by certificate",
         "Automated HR routine work (annual leave plan, T-7 form and schedule in Excel, nightly sync with the HR system, emails with leave confirmations and reminders)",
         "Built a role model with 6 roles (employees, secretaries, managers, acting heads, HR department, vice-rectors); temporary rights are removed on schedule. I also built the portal interfaces myself on Django templates",
         "Sped up mass processing of requests (indexes, rewrote slow queries, fixed N+1)",
