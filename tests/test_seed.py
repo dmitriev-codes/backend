@@ -49,7 +49,7 @@ def test_seed_file_has_no_personal_data() -> None:
         assert word not in raw
 
 
-def test_board_lines_are_resume_items() -> None:
+def test_board_lines_are_cv_items() -> None:
     data = read_seed()
     items_by_job = {job["short_name"]: job["items"] for job in data["jobs"]}
     for line in data["board"]:
@@ -66,7 +66,7 @@ def test_seed_shape() -> None:
     assert [contact["kind"] for contact in data["contacts"]] == ["telegram", "email"]
     assert data["contacts"][0]["label"] == "предпочитаемый способ связи"
     assert all(len(job["short_name"]) <= 12 for job in data["jobs"])
-    assert data["profile"]["resume_updated_at"].startswith("2026-12-22T21:20")
+    assert data["profile"]["cv_updated_at"].startswith("2026-12-22T21:20")
 
 
 @pytest.mark.integration
@@ -115,7 +115,7 @@ async def test_load_does_not_publish_existing_draft(
             name="Черновик",
             position="",
             nickname="",
-            resume_updated_at=datetime(2026, 12, 22, tzinfo=UTC),
+            cv_updated_at=datetime(2026, 12, 22, tzinfo=UTC),
         )
     )
     await session.commit()
@@ -151,7 +151,7 @@ def test_translation_has_no_phones() -> None:
     assert "+7" not in raw
 
 
-def test_translation_matches_resume() -> None:
+def test_translation_matches_cv() -> None:
     """Перевод повторяет структуру резюме; непереводимые поля совпадают."""
     ru, en = read_seed(), read_seed(SEED_EN_FILE)
     translated = {"source", "profile.name", "profile.position", "profile.location"}

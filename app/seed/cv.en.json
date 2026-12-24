@@ -1,12 +1,12 @@
 {
-  "source": "Resume from hh dated 22.12.2026 (“Resume updated 22 December 2026 at 21:20”), text translated word for word",
+  "source": "CV from hh dated 22.12.2026 (“CV updated 22 December 2026 at 21:20”), text translated word for word",
   "profile": {
     "name": "Danil Dmitriev",
     "position": "Python Developer",
     "nickname": "senss",
     "location": "Moscow, open to remote work, open to occasional business trips",
     "about": "Senior/Middle+ Python developer. I own the product end to end: backend, interfaces, infrastructure, from defining the task to release and support in production.\n\nWhat I do:\n- design architecture and launch services from scratch, work through other people's code and develop it without stopping the product\n- build REST APIs on FastAPI and Django, asynchronous services, queues and background tasks (RabbitMQ, Redis, Celery)\n- build interfaces with React + TypeScript: user portals, admin panels, dashboards, as well as Telegram bots and mini apps\n- integrate external services: banks, acquiring, exchange rates, electronic signature. I build in retries, idempotency and reconciliation so that data is not lost when something fails\n- design PostgreSQL schemas, write migrations, optimize queries\n- set up Docker, GitLab CI/CD, Nginx, logs in Grafana, and analyze incidents\n- write tests (pytest) and documentation, and do code review\n\nI use AI agents at work (Claude Code, Cursor): I set the task, check the result and am personally responsible for the code. 2nd place at the AGORA HACK 2022 hackathon.",
-    "resume_updated_at": "2026-12-22T21:20:00+03:00"
+    "cv_updated_at": "2026-12-22T21:20:00+03:00"
   },
   "contacts": [
     {

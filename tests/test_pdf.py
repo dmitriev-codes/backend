@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.content import find_phones, load_published
 from app.content.i18n import localize
-from app.resume import pdf
+from app.cv import pdf
 from app.seed import load
 
 SITE = "http://localhost:8080"
@@ -66,7 +66,7 @@ def test_parse_about() -> None:
 
 
 @pytest.mark.integration
-async def test_render_seed_resume(session: AsyncSession, redis: Redis) -> None:
+async def test_render_seed_cv(session: AsyncSession, redis: Redis) -> None:
     await load(session, redis)
     published = await load_published(session)
     assert published is not None
@@ -101,7 +101,7 @@ def test_render_minimal_content() -> None:
             "nickname": "nick",
             "location": "Город",
             "about": "",
-            "resume_updated_at": "2026-12-22T00:00:00+03:00",
+            "cv_updated_at": "2026-12-22T00:00:00+03:00",
         },
         "contacts": [],
         "links": [],
@@ -125,7 +125,7 @@ def test_render_in_parallel_threads() -> None:
                 "nickname": "nick",
                 "location": "Город",
                 "about": about,
-                "resume_updated_at": "2026-12-22T00:00:00+03:00",
+                "cv_updated_at": "2026-12-22T00:00:00+03:00",
             },
             "contacts": [],
             "links": [],

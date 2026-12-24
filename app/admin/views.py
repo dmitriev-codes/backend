@@ -77,7 +77,7 @@ class ProfileAdmin(DraftView, model=Profile):
         Profile.location_en: "Город (EN)",
         Profile.about: "Обо мне",
         Profile.about_en: "Обо мне (EN)",
-        Profile.resume_updated_at: "Дата обновления резюме",
+        Profile.cv_updated_at: "Дата обновления резюме",
     }
 
 

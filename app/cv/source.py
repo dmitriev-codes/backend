@@ -10,13 +10,13 @@ from app.content.i18n import Lang, localize
 from app.settings import get_settings
 
 # Поля снимка, которые не относятся к резюме: служебная версия схемы и табло сайта.
-NOT_RESUME = ("schema", "board")
+NOT_CV = ("schema", "board")
 
 
-async def load_resume(
+async def load_cv(
     sessionmaker: async_sessionmaker[AsyncSession], redis: Redis, lang: Lang
 ) -> dict[str, Any] | None:
-    """``{version, published_at, lang, resume}`` на нужном языке или None.
+    """``{version, published_at, lang, cv}`` на нужном языке или None.
 
     ``lang`` в ответе — фактический язык данных, как у /content.
     """
@@ -33,7 +33,5 @@ async def load_resume(
         "version": localized["version"],
         "published_at": localized["published_at"],
         "lang": localized["lang"],
-        "resume": {
-            key: value for key, value in content.items() if key not in NOT_RESUME
-        },
+        "cv": {key: value for key, value in content.items() if key not in NOT_CV},
     }

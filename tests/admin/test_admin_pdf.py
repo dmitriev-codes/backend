@@ -7,7 +7,7 @@ from starlette.testclient import TestClient
 from app.admin.views import PublicationView
 from app.api.pdf import Dispatcher
 from app.content.i18n import Lang
-from app.resume import pdf_builds
+from app.cv import pdf_builds
 from app.settings import Settings
 
 from .test_admin_content import create_job, publish

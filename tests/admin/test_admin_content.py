@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.testclient import TestClient
 
 from app.content import load_published
+from app.content.cache import CURRENT_KEY
 from app.models import ContentVersion, Job, JobItem, Profile
 from app.settings import Settings
 
@@ -201,7 +202,7 @@ def test_publish_creates_version(
     async def cached() -> bytes | None:
         redis = Redis.from_url(str(settings.redis_url))
         try:
-            value: bytes | None = await redis.get("content:current")
+            value: bytes | None = await redis.get(CURRENT_KEY)
             return value
         finally:
             await redis.aclose()

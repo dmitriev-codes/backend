@@ -323,7 +323,7 @@ def story(content: dict[str, Any], lang: Lang) -> list[Flowable]:
     """Содержимое чека; ``content`` — уже локализованный снимок."""
     t = labels(lang)
     profile = content["profile"]
-    updated = format_long_date(profile["resume_updated_at"], lang)
+    updated = format_long_date(profile["cv_updated_at"], lang)
     flow: list[Flowable] = [
         _p(profile["nickname"], "nickname"),
         _p(profile["name"], "name"),
@@ -347,7 +347,7 @@ def story(content: dict[str, Any], lang: Lang) -> list[Flowable]:
         flow.append(_row(t["email"], _link(email["value"], email["url"], "link_right")))
     flow.append(Rule())
 
-    today = date.fromisoformat(profile["resume_updated_at"][:10])
+    today = date.fromisoformat(profile["cv_updated_at"][:10])
     flow.append(
         _row(t["total"], format_duration(total_months(content["jobs"], today), lang))
     )

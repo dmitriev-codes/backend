@@ -1,6 +1,6 @@
 """Готовые PDF в S3-совместимом хранилище.
 
-Ключ ``resume/v<версия>/<язык>.pdf`` привязан к опубликованной версии: после
+Ключ ``cv/v<версия>/<язык>.pdf`` привязан к опубликованной версии: после
 публикации у текущей версии новый номер, старый файл просто перестаёт
 запрашиваться. Клиент синхронный (boto3), в API его вызывают через поток.
 """
@@ -26,7 +26,7 @@ class StorageUnavailableError(RuntimeError):
 
 
 def object_key(version: int, lang: Lang) -> str:
-    return f"resume/v{version}/{lang}.pdf"
+    return f"cv/v{version}/{lang}.pdf"
 
 
 class Storage:

@@ -10,10 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.content import find_phones, publish
 from app.content.cache import CURRENT_KEY
 from app.content.validation import iter_strings
+from app.cv.text import WIDTH
 from app.main import create_app
 from app.models import Job
 from app.ratelimit import TOO_MANY_REQUESTS
-from app.resume.text import WIDTH
 from app.seed import load
 from app.settings import get_settings
 from tests.test_content_api import make_client
@@ -30,7 +30,7 @@ CYRILLIC_ALLOWED: tuple[str, ...] = ()
 # результат достижения повторяют его текст) и даты в другом формате.
 NOT_PRINTED = re.compile(
     r"^(contacts\[\d+\]\.(kind|url)|jobs\[\d+\]\.(short_name|start_date|end_date)"
-    r"|achievements\[\d+\]\.(title|result)|profile\.resume_updated_at)$"
+    r"|achievements\[\d+\]\.(title|result)|profile\.cv_updated_at)$"
 )
 
 
@@ -87,7 +87,7 @@ async def test_json_matches_content(
         "version": content["version"],
         "published_at": content["published_at"],
         "lang": lang,
-        "resume": expected,
+        "cv": expected,
     }
 
 
@@ -95,7 +95,7 @@ async def test_language_from_header(client: httpx.AsyncClient, seeded: None) -> 
     headers = {"Accept-Language": "en-US,en;q=0.9,ru;q=0.5"}
     body = (await client.get("/cv.json", headers=headers)).json()
     assert body["lang"] == "en"
-    assert body["resume"]["profile"]["position"] == "Python Developer"
+    assert body["cv"]["profile"]["position"] == "Python Developer"
     text = (await client.get("/cv.txt", headers=headers)).text
     assert "RECEIPT" in text
     assert (await client.get("/cv.json")).json()["lang"] == "ru"
@@ -115,14 +115,14 @@ async def test_text_matches_content(
     printed = squash(response.text)
     missing = [
         path
-        for path, value in iter_strings(content["resume"])
+        for path, value in iter_strings(content["cv"])
         if value and not NOT_PRINTED.match(path) and squash(value) not in printed
     ]
     assert missing == []
-    for job in content["resume"]["jobs"]:
+    for job in content["cv"]["jobs"]:
         for item in job["items"]:
             assert squash(f"- {item}") in printed
-    for contact in content["resume"]["contacts"]:
+    for contact in content["cv"]["contacts"]:
         assert contact["value"] in printed
     site = str(get_settings().site_url)
     assert printed.count(site) >= 2
@@ -183,7 +183,7 @@ async def test_new_publication_reaches_text(
     assert "Ведущий разработчик" in after.text
     body = (await client.get("/cv.json")).json()
     assert body["version"] == 2
-    assert body["resume"]["jobs"][0]["position"] == "Ведущий разработчик"
+    assert body["cv"]["jobs"][0]["position"] == "Ведущий разработчик"
 
 
 async def test_root_path_in_json_link(
@@ -209,7 +209,7 @@ async def test_rate_limit(client: httpx.AsyncClient, seeded: None) -> None:
     assert (await client.get("/content")).status_code == 200
 
 
-def test_openapi_lists_resume() -> None:
+def test_openapi_lists_cv() -> None:
     paths = create_app().openapi()["paths"]
     assert "/cv.json" in paths
     assert "/cv.txt" in paths

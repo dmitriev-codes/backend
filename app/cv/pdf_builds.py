@@ -24,7 +24,7 @@ from redis import Redis as SyncRedis
 from redis.asyncio import Redis
 
 from app.content.i18n import Lang
-from app.resume.pdf import labels
+from app.cv.pdf import labels
 
 State = Literal["pending", "running", "done", "failed"]
 StepKey = Literal[
