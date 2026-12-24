@@ -363,7 +363,7 @@ class PublicationView(BaseView):
         return Dispatcher()
 
     async def queue_pdf(self) -> None:
-        """Собрать PDF новой версии заранее, чтобы /resume.pdf отвечал сразу."""
+        """Собрать PDF новой версии заранее, чтобы /cv.pdf отвечал сразу."""
         dispatcher = self.dispatcher()
         if dispatcher is None:
             logger.warning("pdf prebuild skipped: CELERY_BROKER_URL is not set")

@@ -1,4 +1,4 @@
-"""Резюме текстом в виде кассового чека для ``curl <адрес сайта>/resume``.
+"""Резюме текстом в виде кассового чека для ``curl <адрес сайта>/cv``.
 
 Чек шириной :data:`WIDTH` знаков. Подписи берутся из :data:`LABELS` на языке
 ответа, содержимое — из опубликованной версии, уже свёрнутой на этот язык
@@ -43,7 +43,7 @@ LABELS: dict[Lang, dict[str, str]] = {
     "en": {
         "title": "Receipt",
         "sale": "sale",
-        "updated": "Resume updated",
+        "updated": "CV updated",
         "telegram": "Telegram",
         "email": "Email",
         "links": "Links",

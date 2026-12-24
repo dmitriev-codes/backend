@@ -14,6 +14,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api.content import router as content_router
 from app.api.pdf import router as pdf_router
+from app.api.resume import moved_router
 from app.api.resume import router as resume_router
 from app.db import create_engine, create_sessionmaker
 from app.settings import get_settings
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
     application.include_router(content_router)
     application.include_router(resume_router)
     application.include_router(pdf_router)
+    application.include_router(moved_router)
     return application
 
 

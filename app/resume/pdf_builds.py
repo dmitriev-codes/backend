@@ -7,7 +7,7 @@
 перезаписывает, поэтому шаги не теряются. «Ссылку отдана» ставит тот запрос
 статуса, который первым увидел готовый файл (``SET NX`` на отдельном ключе).
 
-Сборки для прямого адреса ``/resume.pdf`` и для публикации не показываются
+Сборки для прямого адреса ``/cv.pdf`` и для публикации не показываются
 на экране. Одна такая сборка на версию и язык: её ``job_id`` лежит
 в ``pdf:version:<версия>:<язык>``, остальные запросы ждут её же.
 """
@@ -59,7 +59,7 @@ def step(key: StepKey) -> dict[str, Any]:
 
 
 def file_url(root_path: str, version: int, lang: Lang) -> str:
-    return f"{root_path}/resume/files/{version}/{lang}.pdf"
+    return f"{root_path}/cv/files/{version}/{lang}.pdf"
 
 
 def filename(name: str, lang: Lang) -> str:

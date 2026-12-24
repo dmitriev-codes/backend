@@ -94,7 +94,7 @@ def _pdf(data: bytes, name: str, lang: Lang) -> Response:
         media_type="application/pdf",
         headers={
             "Content-Disposition": (
-                f"inline; filename=\"resume-{lang}.pdf\"; filename*=UTF-8''{quote(name)}"
+                f"inline; filename=\"cv-{lang}.pdf\"; filename*=UTF-8''{quote(name)}"
             ),
             "Cache-Control": "no-cache",
         },
@@ -129,7 +129,7 @@ async def queue_published(
 
 
 @router.post(
-    "/resume/pdf",
+    "/cv/pdf",
     status_code=202,
     response_model=Build,
     responses={
@@ -178,7 +178,7 @@ async def start_build(
 
 
 @router.get(
-    "/resume/pdf/{job_id}",
+    "/cv/pdf/{job_id}",
     response_model=Build,
     responses={404: {"model": ErrorOut, "description": BUILD_NOT_FOUND}},
     dependencies=[Depends(rate_limit("pdf-status", 120))],
@@ -205,7 +205,7 @@ async def build_status(
 
 
 @router.get(
-    "/resume/files/{version}/{lang}.pdf",
+    "/cv/files/{version}/{lang}.pdf",
     response_class=Response,
     responses={
         200: {"content": {"application/pdf": {}}},
@@ -233,7 +233,7 @@ async def resume_file(
 
 
 @router.get(
-    "/resume.pdf",
+    "/cv.pdf",
     response_class=Response,
     responses={
         200: {"content": {"application/pdf": {}}},

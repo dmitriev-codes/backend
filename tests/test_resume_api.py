@@ -57,14 +57,14 @@ async def seeded(session: AsyncSession, redis: Redis) -> None:
     await load(session, redis)
 
 
-@pytest.mark.parametrize("path", ["/resume.json", "/resume.txt"])
+@pytest.mark.parametrize("path", ["/cv.json", "/cv.txt"])
 async def test_not_published(client: httpx.AsyncClient, path: str) -> None:
     response = await client.get(path)
     assert response.status_code == 404
     assert response.json() == {"detail": "Содержимое ещё не опубликовано"}
 
 
-@pytest.mark.parametrize("path", ["/resume.json", "/resume.txt"])
+@pytest.mark.parametrize("path", ["/cv.json", "/cv.txt"])
 async def test_bad_lang(client: httpx.AsyncClient, seeded: None, path: str) -> None:
     assert (await client.get(path, params={"lang": "de"})).status_code == 422
 
@@ -74,7 +74,7 @@ async def test_json_matches_content(
     client: httpx.AsyncClient, seeded: None, lang: str
 ) -> None:
     content = (await client.get("/content", params={"lang": lang})).json()
-    response = await client.get("/resume.json", params={"lang": lang})
+    response = await client.get("/cv.json", params={"lang": lang})
     assert response.status_code == 200
     assert response.headers["Vary"] == "Accept-Language"
     body = response.json()
@@ -93,13 +93,13 @@ async def test_json_matches_content(
 
 async def test_language_from_header(client: httpx.AsyncClient, seeded: None) -> None:
     headers = {"Accept-Language": "en-US,en;q=0.9,ru;q=0.5"}
-    body = (await client.get("/resume.json", headers=headers)).json()
+    body = (await client.get("/cv.json", headers=headers)).json()
     assert body["lang"] == "en"
     assert body["resume"]["profile"]["position"] == "Python Developer"
-    text = (await client.get("/resume.txt", headers=headers)).text
+    text = (await client.get("/cv.txt", headers=headers)).text
     assert "RECEIPT" in text
-    assert (await client.get("/resume.json")).json()["lang"] == "ru"
-    explicit = await client.get("/resume.txt", params={"lang": "ru"}, headers=headers)
+    assert (await client.get("/cv.json")).json()["lang"] == "ru"
+    explicit = await client.get("/cv.txt", params={"lang": "ru"}, headers=headers)
     assert "КАССОВЫЙ ЧЕК" in explicit.text
 
 
@@ -107,8 +107,8 @@ async def test_language_from_header(client: httpx.AsyncClient, seeded: None) -> 
 async def test_text_matches_content(
     client: httpx.AsyncClient, seeded: None, lang: str
 ) -> None:
-    content = (await client.get("/resume.json", params={"lang": lang})).json()
-    response = await client.get("/resume.txt", params={"lang": lang})
+    content = (await client.get("/cv.json", params={"lang": lang})).json()
+    response = await client.get("/cv.txt", params={"lang": lang})
     assert response.status_code == 200
     assert response.headers["content-type"] == "text/plain; charset=utf-8"
     assert response.headers["Vary"] == "Accept-Language"
@@ -126,12 +126,12 @@ async def test_text_matches_content(
         assert contact["value"] in printed
     site = str(get_settings().site_url)
     assert printed.count(site) >= 2
-    assert site.rstrip("/") + "/resume.json" in printed
+    assert site.rstrip("/") + "/cv.json" in printed
 
 
 @pytest.mark.parametrize("lang", ["ru", "en"])
 async def test_text_width(client: httpx.AsyncClient, seeded: None, lang: str) -> None:
-    text = (await client.get("/resume.txt", params={"lang": lang})).text
+    text = (await client.get("/cv.txt", params={"lang": lang})).text
     assert text.endswith("\n")
     for line in text.splitlines():
         if len(line) > WIDTH:
@@ -140,7 +140,7 @@ async def test_text_width(client: httpx.AsyncClient, seeded: None, lang: str) ->
 
 @pytest.mark.parametrize("lang", ["ru", "en"])
 async def test_no_phones(client: httpx.AsyncClient, seeded: None, lang: str) -> None:
-    for path in ("/resume.json", "/resume.txt"):
+    for path in ("/cv.json", "/cv.txt"):
         response = await client.get(path, params={"lang": lang})
         assert find_phones(response.text) == []
 
@@ -148,19 +148,19 @@ async def test_no_phones(client: httpx.AsyncClient, seeded: None, lang: str) -> 
 async def test_english_without_cyrillic(
     client: httpx.AsyncClient, seeded: None
 ) -> None:
-    body = (await client.get("/resume.json", params={"lang": "en"})).json()
+    body = (await client.get("/cv.json", params={"lang": "en"})).json()
     leaks = {
         path: value
         for path, value in iter_strings(body)
         if cyrillic_outside_allowed(value)
     }
     assert leaks == {}
-    text = (await client.get("/resume.txt", params={"lang": "en"})).text
+    text = (await client.get("/cv.txt", params={"lang": "en"})).text
     assert cyrillic_outside_allowed(text) == []
 
 
 async def test_russian_labels(client: httpx.AsyncClient, seeded: None) -> None:
-    text = (await client.get("/resume.txt", params={"lang": "ru"})).text
+    text = (await client.get("/cv.txt", params={"lang": "ru"})).text
     for label in ("ОБО МНЕ", "ОПЫТ РАБОТЫ", "ПРОЕКТ", "ТЕХНОЛОГИИ", "НАВЫКИ", "ИТОГ"):
         assert label in text
     assert "Резюме обновлено" in text
@@ -171,17 +171,17 @@ async def test_russian_labels(client: httpx.AsyncClient, seeded: None) -> None:
 async def test_new_publication_reaches_text(
     client: httpx.AsyncClient, session: AsyncSession, redis: Redis, seeded: None
 ) -> None:
-    before = await client.get("/resume.txt")
+    before = await client.get("/cv.txt")
     assert "Версия 1" in before.text
     job = (await session.scalars(select(Job).order_by(Job.order))).first()
     assert job is not None
     job.position = "Ведущий разработчик"
     await session.commit()
     await publish(session, redis, comment="правка", author="test")
-    after = await client.get("/resume.txt")
+    after = await client.get("/cv.txt")
     assert "Версия 2" in after.text
     assert "Ведущий разработчик" in after.text
-    body = (await client.get("/resume.json")).json()
+    body = (await client.get("/cv.json")).json()
     assert body["version"] == 2
     assert body["resume"]["jobs"][0]["position"] == "Ведущий разработчик"
 
@@ -190,19 +190,19 @@ async def test_root_path_in_json_link(
     client: httpx.AsyncClient, seeded: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(get_settings(), "root_path", "/api")
-    text = (await client.get("/resume.txt")).text
+    text = (await client.get("/cv.txt")).text
     site = str(get_settings().site_url).rstrip("/")
-    assert f"{site}/api/resume.json" in text
+    assert f"{site}/api/cv.json" in text
 
 
 async def test_rate_limit(client: httpx.AsyncClient, seeded: None) -> None:
     statuses: list[int] = []
     for index in range(61):
-        path = "/resume.json" if index % 2 else "/resume.txt"
+        path = "/cv.json" if index % 2 else "/cv.txt"
         statuses.append((await client.get(path)).status_code)
     assert statuses[:60] == [200] * 60
     assert statuses[60] == 429
-    limited = await client.get("/resume.json")
+    limited = await client.get("/cv.json")
     assert limited.status_code == 429
     assert limited.json() == {"detail": TOO_MANY_REQUESTS}
     assert 1 <= int(limited.headers["Retry-After"]) <= 60
@@ -211,16 +211,16 @@ async def test_rate_limit(client: httpx.AsyncClient, seeded: None) -> None:
 
 def test_openapi_lists_resume() -> None:
     paths = create_app().openapi()["paths"]
-    assert "/resume.json" in paths
-    assert "/resume.txt" in paths
-    assert "429" in paths["/resume.json"]["get"]["responses"]
+    assert "/cv.json" in paths
+    assert "/cv.txt" in paths
+    assert "429" in paths["/cv.json"]["get"]["responses"]
 
 
 async def test_cache_miss_reads_database(
     client: httpx.AsyncClient, redis: Redis, seeded: None
 ) -> None:
     await redis.flushdb()
-    response = await client.get("/resume.json")
+    response = await client.get("/cv.json")
     assert response.status_code == 200
     assert response.json()["version"] == 1
     assert await redis.get(CURRENT_KEY) == b"1"
