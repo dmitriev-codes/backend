@@ -6,10 +6,18 @@
 задачу», «данные из базы», «файл готов». Пока воркер работает, API запись не
 перезаписывает, поэтому шаги не теряются. «Ссылку отдана» ставит тот запрос
 статуса, который первым увидел готовый файл (``SET NX`` на отдельном ключе).
+
+Сборки для прямого адреса ``/resume.pdf`` и для публикации не показываются
+на экране. Одна такая сборка на версию и язык: её ``job_id`` лежит
+в ``pdf:version:<версия>:<язык>``, остальные запросы ждут её же.
 """
 
+import asyncio
 import json
 import time
+import uuid
+from collections.abc import Callable
+from time import monotonic
 from typing import Any, Literal
 
 from redis import Redis as SyncRedis
@@ -36,6 +44,10 @@ def build_key(job_id: str) -> str:
 
 def link_key(job_id: str) -> str:
     return f"pdf:link:{job_id}"
+
+
+def version_key(version: int, lang: Lang) -> str:
+    return f"pdf:version:{version}:{lang}"
 
 
 def now_ms() -> int:
@@ -127,3 +139,51 @@ def advance(
 
 def fail(build: dict[str, Any], error: str) -> dict[str, Any]:
     return {**build, "state": "failed", "error": error}
+
+
+async def ensure_version_build(
+    redis: Redis,
+    version: int,
+    lang: Lang,
+    name: str,
+    send: Callable[[str, Lang], None],
+    ttl: int,
+) -> str:
+    """Поставить сборку файла версии, если её ещё нет; вернуть её ``job_id``."""
+    key = version_key(version, lang)
+    job_id = uuid.uuid4().hex
+    while not await redis.set(key, job_id, ex=ttl, nx=True):
+        existing = await redis.get(key)
+        if existing is not None:
+            return str(existing.decode())
+    build = advance(new_build(job_id, version, lang, name, []), "queued")
+    try:
+        await save(redis, build, ttl)
+        await asyncio.to_thread(send, job_id, lang)
+    except BaseException:
+        await redis.delete(key, build_key(job_id))
+        raise
+    return job_id
+
+
+async def wait_file(
+    redis: Redis, version: int, lang: Lang, job_id: str, timeout: float, poll: float
+) -> bool:
+    """Ждать, пока воркер положит файл; False — сборка не удалась или не успела.
+
+    Неудачную сборку забывает, чтобы следующий запрос поставил новую.
+    """
+    deadline = monotonic() + timeout
+    while True:
+        build = await load(redis, job_id)
+        if build is None or build["state"] == "failed":
+            key = version_key(version, lang)
+            stored = await redis.get(key)
+            if stored is not None and stored.decode() == job_id:
+                await redis.delete(key)
+            return False
+        if build["steps"][-1]["key"] == "file_ready":
+            return True
+        if monotonic() >= deadline:
+            return False
+        await asyncio.sleep(poll)
