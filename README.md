@@ -47,6 +47,7 @@ uv run python -m app.seed        # загрузить резюме с перев
 
 - `GET /resume.json` и `GET /resume.txt` — опубликованная версия резюме в JSON и чеком в 64 знака для `curl`; язык из `?lang=ru|en` или `Accept-Language`. Лимит 60 запросов в минуту на IP, дальше 429 с `Retry-After`. Подробности: [`docs/adr/0009-resume.md`](docs/adr/0009-resume.md).
 - `POST /resume/pdf` ставит сборку PDF в очередь и возвращает шаги, `GET /resume/pdf/{job_id}` отдаёт статус с настоящими шагами, `GET /resume/files/{version}/{lang}.pdf` — готовый файл. Файл лежит в S3-совместимом хранилище под ключом `resume/v{version}/{lang}.pdf`, поэтому новая публикация сразу даёт новый файл.
+- `GET /resume.pdf?lang=ru|en` — PDF текущей версии одним ответом (`inline`). Админка собирает его при публикации; если файла ещё нет, запрос ждёт сборку до 20 секунд, затем 503. Лимит 30 запросов в минуту на IP.
 - Воркер: `uv run celery -A app.worker worker`. Переменные: `CELERY_BROKER_URL` (RabbitMQ), `S3_ENDPOINT_URL`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `PDF_JOB_TTL` (секунд, по умолчанию 3600).
 
 ## Тесты
