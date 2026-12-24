@@ -1,16 +1,18 @@
 import json
-from typing import Any, ClassVar
+import logging
+from typing import Any, ClassVar, cast
 
 from redis.asyncio import Redis
 from sqladmin import BaseView, Flash, ModelView, expose
 from sqladmin.exceptions import ModelValidationError
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from wtforms import Field, Form  # type: ignore[import-untyped]
 from wtforms.validators import StopValidation  # type: ignore[import-untyped]
 
+from app.api.pdf import Dispatcher, queue_published
 from app.content import (
     ContentValidationError,
     EmptyContentError,
@@ -35,6 +37,9 @@ from app.models import (
     PublishedContent,
     Skill,
 )
+from app.settings import get_settings
+
+logger = logging.getLogger(__name__)
 
 CATEGORY = "Черновик"
 
@@ -349,7 +354,27 @@ class PublicationView(BaseView):
                 Flash.error(request, f"Не опубликовано: {error}")
             else:
                 Flash.success(request, f"Опубликована {version}")
+                await self.queue_pdf()
         return self.back(request)
+
+    def dispatcher(self) -> Dispatcher | None:
+        if get_settings().celery_broker_url is None:
+            return None
+        return Dispatcher()
+
+    async def queue_pdf(self) -> None:
+        """Собрать PDF новой версии заранее, чтобы /resume.pdf отвечал сразу."""
+        dispatcher = self.dispatcher()
+        if dispatcher is None:
+            logger.warning("pdf prebuild skipped: CELERY_BROKER_URL is not set")
+            return
+        try:
+            sessionmaker = cast(
+                async_sessionmaker[AsyncSession], self._admin_ref.session_maker
+            )
+            await queue_published(sessionmaker, self.redis(), dispatcher)
+        except Exception:
+            logger.exception("pdf prebuild was not queued")
 
     @expose(
         "/publication/rollback/{version_id:int}",
