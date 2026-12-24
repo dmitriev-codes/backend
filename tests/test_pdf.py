@@ -1,5 +1,7 @@
 import io
 import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from typing import Any
 
@@ -112,3 +114,42 @@ def test_render_minimal_content() -> None:
     text = pdf_text(pdf.render(content, "ru", SITE))
     assert "Имя <b>" in text
     assert "Python" in text
+
+
+def test_render_in_parallel_threads() -> None:
+    def content(about: str) -> dict[str, Any]:
+        return {
+            "profile": {
+                "name": "Имя",
+                "position": "Роль",
+                "nickname": "nick",
+                "location": "Город",
+                "about": about,
+                "resume_updated_at": "2026-12-22T00:00:00+03:00",
+            },
+            "contacts": [],
+            "links": [],
+            "jobs": [],
+            "skills": [{"name": "Python", "level": None}],
+            "education": [],
+            "languages": [],
+            "achievements": [],
+        }
+
+    abouts = [
+        "Съешь же ещё этих мягких французских булок " * 20,
+        "Quick brown fox jumps " * 20,
+    ]
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            results = list(
+                executor.map(
+                    lambda i: pdf.render(content(abouts[i % 2]), "ru", SITE), range(32)
+                )
+            )
+    finally:
+        sys.setswitchinterval(interval)
+    for i, data in enumerate(results):
+        assert abouts[i % 2].split()[0] in pdf_text(data)

@@ -9,6 +9,7 @@
 
 import io
 import re
+import threading
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
@@ -131,6 +132,8 @@ EN_MONTHS = [
 ITEM = re.compile(r"^\s*-\s+")
 
 _registered = False
+# Подмножества шрифтов reportlab собирает в общих TTFont — сборки в потоках не параллелим.
+_render_lock = threading.Lock()
 
 
 def register_fonts() -> None:
@@ -517,9 +520,10 @@ class ReceiptDocument(BaseDocTemplate):
 
 def render(content: dict[str, Any], lang: Lang, site_url: str) -> bytes:
     """PDF из локализованного снимка опубликованной версии."""
-    register_fonts()
     buffer = io.BytesIO()
     title = f"{content['profile']['name']} — {labels(lang)['title']}"
-    document = ReceiptDocument(buffer, lang=lang, site_url=site_url, title=title)
-    document.build(story(content, lang))
+    with _render_lock:
+        register_fonts()
+        document = ReceiptDocument(buffer, lang=lang, site_url=site_url, title=title)
+        document.build(story(content, lang))
     return buffer.getvalue()
