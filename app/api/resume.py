@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse
 from pydantic import BaseModel
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -24,6 +24,18 @@ ERRORS: dict[int | str, dict[str, Any]] = {
     404: {"model": ErrorOut, "description": NOT_PUBLISHED},
     429: {"model": ErrorOut, "description": "Превышен лимит запросов"},
 }
+
+# Старые адреса /resume… переехали на /cv…: 308 сохраняет метод и тело (POST /resume/pdf).
+moved_router = APIRouter(include_in_schema=False)
+
+
+@moved_router.api_route("/resume{rest:path}", methods=["GET", "HEAD", "POST"])
+async def moved(request: Request, rest: str) -> RedirectResponse:
+    url = get_settings().root_path + "/cv" + rest
+    if request.url.query:
+        url += "?" + request.url.query
+    return RedirectResponse(url, status_code=308)
+
 
 LangQuery = Annotated[
     Lang | None, Query(description="Язык ответа; без параметра — по Accept-Language")
@@ -53,12 +65,12 @@ async def resume_or_404(
 def site_urls() -> tuple[str, str]:
     settings = get_settings()
     site = str(settings.site_url)
-    api = site.rstrip("/") + settings.root_path + "/resume.json"
+    api = site.rstrip("/") + settings.root_path + "/cv.json"
     return site, api
 
 
 @router.get(
-    "/resume.json",
+    "/cv.json",
     response_model=ResumeOut,
     responses=ERRORS,
     summary="Резюме целиком в JSON",
@@ -75,7 +87,7 @@ async def get_resume_json(
 
 
 @router.get(
-    "/resume.txt",
+    "/cv.txt",
     response_class=PlainTextResponse,
     responses={
         200: {"content": {"text/plain": {}}, "description": "Резюме в виде чека"},

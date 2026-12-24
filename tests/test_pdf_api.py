@@ -112,25 +112,25 @@ def keys(build: dict[str, Any]) -> list[str]:
 
 
 async def test_not_published(client: httpx.AsyncClient) -> None:
-    response = await client.post("/resume/pdf")
+    response = await client.post("/cv/pdf")
     assert response.status_code == 404
 
 
 async def test_build_then_cache(
     client: httpx.AsyncClient, seeded: None, dispatcher: InlineDispatcher
 ) -> None:
-    started = await client.post("/resume/pdf", params={"lang": "en"})
+    started = await client.post("/cv/pdf", params={"lang": "en"})
     assert started.status_code == 202
     build = started.json()
     assert build["state"] == "pending"
     assert keys(build) == ["accepted", "cache_check", "queued"]
     assert build["filename"].endswith(".pdf")
 
-    status = (await client.get(f"/resume/pdf/{build['job_id']}")).json()
+    status = (await client.get(f"/cv/pdf/{build['job_id']}")).json()
     assert status["state"] == "done"
     assert keys(status) == FULL
-    assert status["url"] == f"/resume/files/{build['version']}/en.pdf"
-    again = (await client.get(f"/resume/pdf/{build['job_id']}")).json()
+    assert status["url"] == f"/cv/files/{build['version']}/en.pdf"
+    again = (await client.get(f"/cv/pdf/{build['job_id']}")).json()
     assert keys(again) == FULL
 
     file = await client.get(status["url"])
@@ -138,7 +138,7 @@ async def test_build_then_cache(
     assert file.headers["content-type"] == "application/pdf"
     assert file.content.startswith(b"%PDF")
 
-    cached = await client.post("/resume/pdf", params={"lang": "en"})
+    cached = await client.post("/cv/pdf", params={"lang": "en"})
     assert cached.status_code == 202
     assert cached.json()["cached"] is True
     assert keys(cached.json()) == CACHED
@@ -146,8 +146,8 @@ async def test_build_then_cache(
 
 
 async def test_status_unknown_and_invalid(client: httpx.AsyncClient) -> None:
-    assert (await client.get(f"/resume/pdf/{'0' * 32}")).status_code == 404
-    assert (await client.get("/resume/pdf/nope")).status_code == 422
+    assert (await client.get(f"/cv/pdf/{'0' * 32}")).status_code == 404
+    assert (await client.get("/cv/pdf/nope")).status_code == 422
 
 
 async def test_publish_resets_pdf_cache(
@@ -157,8 +157,8 @@ async def test_publish_resets_pdf_cache(
     redis: Redis,
     dispatcher: InlineDispatcher,
 ) -> None:
-    first = (await client.post("/resume/pdf")).json()
-    assert (await client.post("/resume/pdf")).json()["cached"] is True
+    first = (await client.post("/cv/pdf")).json()
+    assert (await client.post("/cv/pdf")).json()["cached"] is True
 
     profile = await session.get(Profile, 1)
     assert profile is not None
@@ -167,20 +167,20 @@ async def test_publish_resets_pdf_cache(
     version = await publish(session, redis, comment="правка")
     assert version.number == first["version"] + 1
 
-    rebuilt = await client.post("/resume/pdf")
+    rebuilt = await client.post("/cv/pdf")
     assert rebuilt.json()["cached"] is False
     assert rebuilt.json()["version"] == version.number
     assert keys(rebuilt.json()) == ["accepted", "cache_check", "queued"]
-    status = (await client.get(f"/resume/pdf/{rebuilt.json()['job_id']}")).json()
-    assert status["url"] == f"/resume/files/{version.number}/ru.pdf"
+    status = (await client.get(f"/cv/pdf/{rebuilt.json()['job_id']}")).json()
+    assert status["url"] == f"/cv/files/{version.number}/ru.pdf"
     file = await client.get(status["url"])
     assert file.status_code == 200
     assert len(dispatcher.sent) == 2
 
 
 async def test_file_of_other_version(client: httpx.AsyncClient, seeded: None) -> None:
-    assert (await client.get("/resume/files/99/ru.pdf")).status_code == 404
-    assert (await client.get("/resume/files/1/ru.pdf")).status_code == 404
+    assert (await client.get("/cv/files/99/ru.pdf")).status_code == 404
+    assert (await client.get("/cv/files/1/ru.pdf")).status_code == 404
 
 
 async def test_worker_skips_changed_version(
@@ -242,7 +242,7 @@ async def test_broker_down(
     application: FastAPI, client: httpx.AsyncClient, seeded: None, redis: Redis
 ) -> None:
     application.dependency_overrides[api.get_dispatcher] = FailingDispatcher
-    response = await client.post("/resume/pdf")
+    response = await client.post("/cv/pdf")
     assert response.status_code == 503
     assert await redis.keys("pdf:build:*") == []
 
@@ -253,7 +253,7 @@ async def test_storage_down(
     broken = MagicMock(spec=Storage)
     broken.exists.side_effect = StorageUnavailableError("down")
     application.dependency_overrides[api.get_storage] = lambda: broken
-    assert (await client.post("/resume/pdf")).status_code == 503
+    assert (await client.post("/cv/pdf")).status_code == 503
 
 
 def test_unconfigured_dependencies() -> None:
@@ -285,7 +285,7 @@ class DelayedDispatcher(InlineDispatcher):
 
 
 async def direct(client: httpx.AsyncClient, lang: str = "ru") -> httpx.Response:
-    return await client.get("/resume.pdf", params={"lang": lang})
+    return await client.get("/cv.pdf", params={"lang": lang})
 
 
 async def edit_about(session: AsyncSession, about: str) -> None:
@@ -307,7 +307,7 @@ async def test_direct_pdf_builds_missing_file(
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/pdf"
     assert response.headers["content-disposition"].startswith(
-        f'inline; filename="resume-{lang}.pdf"'
+        f'inline; filename="cv-{lang}.pdf"'
     )
     assert response.headers["cache-control"] == "no-cache"
     assert response.content.startswith(b"%PDF")
@@ -334,7 +334,7 @@ async def test_direct_pdf_same_file_as_key(
     client: httpx.AsyncClient, seeded: None, storage: Storage
 ) -> None:
     response = await direct(client, "en")
-    build = (await client.post("/resume/pdf", params={"lang": "en"})).json()
+    build = (await client.post("/cv/pdf", params={"lang": "en"})).json()
     assert build["cached"] is True
     assert storage.get(object_key(build["version"], "en")) == response.content
 
@@ -491,7 +491,7 @@ async def test_direct_pdf_rate_limit(
     limited = await direct(client)
     assert limited.status_code == 429
     assert "retry-after" in limited.headers
-    assert (await client.get("/resume/files/1/ru.pdf")).status_code == 200
+    assert (await client.get("/cv/files/1/ru.pdf")).status_code == 200
 
 
 async def test_queue_published_not_published(

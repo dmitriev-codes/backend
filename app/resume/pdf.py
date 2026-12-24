@@ -78,7 +78,7 @@ LABELS: dict[Lang, dict[str, str]] = {
         "page": "Лист",
     },
     "en": {
-        "title": "Resume",
+        "title": "CV",
         "updated": "Updated",
         "telegram": "Telegram",
         "email": "Email",

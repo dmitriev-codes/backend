@@ -138,7 +138,7 @@ def minimal(lang: Lang) -> dict[str, Any]:
 
 def test_render_minimal_skips_empty_sections() -> None:
     text = render(
-        minimal("ru"), "https://site.test/", "https://site.test/resume.json", TODAY
+        minimal("ru"), "https://site.test/", "https://site.test/cv.json", TODAY
     )
     labels = LABELS["ru"]
     for key in ("links", "about", "skills", "education", "languages", "achievements"):
@@ -161,7 +161,7 @@ def test_labels_have_same_keys() -> None:
 
 def test_render_english_labels() -> None:
     text = render(
-        minimal("en"), "https://site.test/", "https://site.test/resume.json", TODAY
+        minimal("en"), "https://site.test/", "https://site.test/cv.json", TODAY
     )
     assert "RECEIPT" in text
     assert "OTHER PROJECTS" in text
