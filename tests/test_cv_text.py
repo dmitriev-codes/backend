@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 
 from app.content.i18n import Lang
-from app.resume.text import (
+from app.cv.text import (
     LABELS,
     WIDTH,
     format_duration,
@@ -100,14 +100,14 @@ def minimal(lang: Lang) -> dict[str, Any]:
         "version": 7,
         "published_at": "2026-12-23T10:00:00+00:00",
         "lang": lang,
-        "resume": {
+        "cv": {
             "profile": {
                 "name": "Имя",
                 "position": "Должность",
                 "nickname": "nick",
                 "location": None,
                 "about": "",
-                "resume_updated_at": "2026-12-22T21:20:00+03:00",
+                "cv_updated_at": "2026-12-22T21:20:00+03:00",
             },
             "contacts": [
                 {"kind": "other", "value": "value", "url": None, "label": None}

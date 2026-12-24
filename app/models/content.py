@@ -34,7 +34,7 @@ class Profile(Base):
     location_en: Mapped[str | None] = mapped_column(Text)
     about: Mapped[str] = mapped_column(Text, default="")
     about_en: Mapped[str | None] = mapped_column(Text)
-    resume_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    cv_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     def __str__(self) -> str:
         return self.name

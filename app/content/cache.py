@@ -1,7 +1,7 @@
 """Кэш опубликованного содержимого в Redis.
 
-Снимок каждой версии неизменяем и лежит под своим ключом ``content:version:<n>``.
-Ключ ``content:current`` хранит номер текущей версии. Публикация и откат после
+Снимок каждой версии неизменяем и лежит под своим ключом ``content:v2:version:<n>``.
+Ключ ``content:v2:current`` хранит номер текущей версии. Публикация и откат после
 коммита перезаписывают этот номер, а читатели записывают его только при
 отсутствии (``SET NX``), поэтому прочитанный до публикации старый номер не
 может затереть новый.
@@ -16,13 +16,15 @@ from redis.exceptions import RedisError
 
 logger = logging.getLogger(__name__)
 
-CURRENT_KEY = "content:current"
+# v2: дата обновления в снимке переименована в profile.cv_updated_at. Записи старого вида
+# после выкладки не читаются и истекают по TTL.
+CURRENT_KEY = "content:v2:current"
 
 CacheErrors = (RedisError, OSError, TimeoutError)
 
 
 def version_key(number: int) -> str:
-    return f"content:version:{number}"
+    return f"content:v2:version:{number}"
 
 
 async def get_cached(redis: Redis) -> dict[str, Any] | None:

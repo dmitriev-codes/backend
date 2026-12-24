@@ -116,7 +116,7 @@ def profile(in_session: InSession) -> None:
                 name="Данил",
                 position="Python-разработчик",
                 nickname="dmitriev",
-                resume_updated_at=datetime(2026, 12, 22, 21, 20, tzinfo=UTC),
+                cv_updated_at=datetime(2026, 12, 22, 21, 20, tzinfo=UTC),
             )
         )
         await session.commit()

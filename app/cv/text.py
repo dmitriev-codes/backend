@@ -2,7 +2,7 @@
 
 Чек шириной :data:`WIDTH` знаков. Подписи берутся из :data:`LABELS` на языке
 ответа, содержимое — из опубликованной версии, уже свёрнутой на этот язык
-(:func:`app.resume.source.load_resume`). Длинные адреса не переносятся,
+(:func:`app.cv.source.load_cv`). Длинные адреса не переносятся,
 поэтому строка с одним таким словом может быть длиннее чека.
 """
 
@@ -221,13 +221,13 @@ def render(
     api_url: str,
     today: date | None = None,
 ) -> str:
-    """Чек из ``{version, published_at, lang, resume}`` (см. ``load_resume``)."""
+    """Чек из ``{version, published_at, lang, cv}`` (см. ``load_cv``)."""
     today = today or date.today()
     lang: Lang = published["lang"]
     label = LABELS[lang]
-    resume = published["resume"]
-    profile = resume["profile"]
-    jobs = resume["jobs"]
+    cv = published["cv"]
+    profile = cv["profile"]
+    jobs = cv["jobs"]
     double = "=" * WIDTH
     single = "-" * WIDTH
 
@@ -240,17 +240,17 @@ def render(
     if profile.get("location"):
         out += wrap(profile["location"])
     out.append(single)
-    out += row(label["updated"], format_long_date(profile["resume_updated_at"], lang))
+    out += row(label["updated"], format_long_date(profile["cv_updated_at"], lang))
     out.append(single)
 
-    for contact in resume["contacts"]:
+    for contact in cv["contacts"]:
         out += row(label.get(contact["kind"], contact["kind"]), contact["value"])
         if contact.get("label"):
             out += wrap(contact["label"], INDENT)
-    if resume["links"]:
+    if cv["links"]:
         out.append(single)
         out += heading(label["links"])
-        for link in resume["links"]:
+        for link in cv["links"]:
             out += row(link["title"], link["url"])
     out.append(single)
 
@@ -293,30 +293,30 @@ def render(
             out += wrap(job["technologies"], INDENT)
     out.append(single)
 
-    if resume["skills"]:
+    if cv["skills"]:
         out += heading(label["skills"])
-        for skill in resume["skills"]:
+        for skill in cv["skills"]:
             out += row(skill["name"], skill.get("level") or "")
         out.append(single)
 
-    if resume["education"]:
+    if cv["education"]:
         out += heading(label["education"])
-        for item in resume["education"]:
+        for item in cv["education"]:
             title = [item.get("level"), item.get("degree"), item.get("year")]
             out += wrap(", ".join(str(value) for value in title if value))
             where = [item.get("institution"), item.get("city")]
             out += wrap(", ".join(value for value in where if value), INDENT)
         out.append(single)
 
-    if resume["languages"]:
+    if cv["languages"]:
         out += heading(label["languages"])
-        for language in resume["languages"]:
+        for language in cv["languages"]:
             out += row(language["name"], language.get("level") or "")
         out.append(single)
 
-    if resume["achievements"]:
+    if cv["achievements"]:
         out += heading(label["achievements"])
-        for achievement in resume["achievements"]:
+        for achievement in cv["achievements"]:
             out += wrap(f"- {achievement['text']}")
         out.append(single)
 

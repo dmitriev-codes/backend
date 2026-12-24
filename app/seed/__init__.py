@@ -34,8 +34,8 @@ from app.models import (
 
 logger = logging.getLogger(__name__)
 
-SEED_FILE = Path(__file__).with_name("resume.json")
-SEED_EN_FILE = Path(__file__).with_name("resume.en.json")
+SEED_FILE = Path(__file__).with_name("cv.json")
+SEED_EN_FILE = Path(__file__).with_name("cv.en.json")
 SEED_COMMENT = "Начальные данные из резюме от 22.12.2026"
 TRANSLATION_COMMENT = "Английский перевод резюме от 22.12.2026"
 SEED_AUTHOR = "seed"
@@ -82,7 +82,7 @@ def build_objects(data: dict[str, Any]) -> list[Any]:
             nickname=profile["nickname"],
             location=profile["location"],
             about=profile["about"],
-            resume_updated_at=datetime.fromisoformat(profile["resume_updated_at"]),
+            cv_updated_at=datetime.fromisoformat(profile["cv_updated_at"]),
         )
     ]
     objects += [

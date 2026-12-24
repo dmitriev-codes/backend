@@ -2,7 +2,7 @@
 
 Запуск: ``celery -A app.worker worker -l info --concurrency 2``.
 Брокер — RabbitMQ из CELERY_BROKER_URL, результаты задач не хранятся:
-состояние сборки лежит в Redis (app.resume.pdf_builds).
+состояние сборки лежит в Redis (app.cv.pdf_builds).
 """
 
 import asyncio
@@ -16,14 +16,14 @@ from sqlalchemy.pool import NullPool
 
 from app.content import load_published
 from app.content.i18n import Lang, localize
+from app.cv import pdf, pdf_builds
+from app.cv.storage import Storage, StorageUnavailableError, object_key
 from app.db import create_sessionmaker
-from app.resume import pdf, pdf_builds
-from app.resume.storage import Storage, StorageUnavailableError, object_key
 from app.settings import Settings, get_settings
 
 logger = logging.getLogger(__name__)
 
-TASK_NAME = "resume.build_pdf"
+TASK_NAME = "cv.build_pdf"
 
 
 def create_celery(settings: Settings) -> Celery:

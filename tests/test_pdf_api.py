@@ -17,10 +17,10 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.api import pdf as api
 from app.content import find_phones, publish
 from app.content.i18n import Lang
+from app.cv import pdf_builds
+from app.cv.storage import Storage, StorageUnavailableError, object_key
 from app.main import Services
 from app.models import Profile
-from app.resume import pdf_builds
-from app.resume.storage import Storage, StorageUnavailableError, object_key
 from app.seed import load
 from app.settings import get_settings
 from app.worker import run_build
@@ -69,7 +69,7 @@ class FailingDispatcher(api.Dispatcher):
 @pytest.fixture
 def storage() -> Iterator[Storage]:
     with mock_aws():
-        yield Storage(boto3.client("s3", region_name="us-east-1"), "resume")
+        yield Storage(boto3.client("s3", region_name="us-east-1"), "cv-pdf")
 
 
 @pytest.fixture

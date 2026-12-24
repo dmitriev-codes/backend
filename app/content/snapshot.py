@@ -67,7 +67,7 @@ async def build_snapshot(session: AsyncSession) -> dict[str, Any]:
             "location_en": profile.location_en,
             "about": profile.about,
             "about_en": profile.about_en,
-            "resume_updated_at": profile.resume_updated_at.isoformat(),
+            "cv_updated_at": profile.cv_updated_at.isoformat(),
         },
         "contacts": [
             {

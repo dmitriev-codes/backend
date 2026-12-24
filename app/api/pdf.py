@@ -14,14 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.content import NOT_PUBLISHED, ErrorOut, get_redis, get_sessionmaker
 from app.content.i18n import Lang
+from app.cv import pdf_builds
+from app.cv.pdf_builds import State, StepKey
+from app.cv.source import load_cv
+from app.cv.storage import Storage, StorageUnavailableError, object_key
 from app.ratelimit import rate_limit
-from app.resume import pdf_builds
-from app.resume.pdf_builds import State, StepKey
-from app.resume.source import load_resume
-from app.resume.storage import Storage, StorageUnavailableError, object_key
 from app.settings import get_settings
 
-router = APIRouter(tags=["resume"])
+router = APIRouter(tags=["cv"])
 
 UNAVAILABLE = "Сборка PDF сейчас недоступна, попробуйте позже"
 BUILD_NOT_FOUND = "Сборка не найдена"
@@ -115,14 +115,14 @@ async def queue_published(
 ) -> None:
     """Поставить сборку PDF текущей версии на обоих языках (после публикации)."""
     for lang in get_args(Lang):
-        resume = await load_resume(sessionmaker, redis, lang)
-        if resume is None:
+        cv = await load_cv(sessionmaker, redis, lang)
+        if cv is None:
             return
         await pdf_builds.ensure_version_build(
             redis,
-            resume["version"],
-            resume["lang"],
-            resume["resume"]["profile"]["name"],
+            cv["version"],
+            cv["lang"],
+            cv["cv"]["profile"]["name"],
             dispatcher.send,
             get_settings().pdf_job_ttl,
         )
@@ -147,12 +147,12 @@ async def start_build(
     lang: LangQuery = "ru",
 ) -> dict[str, Any]:
     steps = [pdf_builds.step("accepted")]
-    resume = await load_resume(sessionmaker, redis, lang)
-    if resume is None:
+    cv = await load_cv(sessionmaker, redis, lang)
+    if cv is None:
         raise HTTPException(status_code=404, detail=NOT_PUBLISHED)
-    version: int = resume["version"]
-    actual: Lang = resume["lang"]
-    name: str = resume["resume"]["profile"]["name"]
+    version: int = cv["version"]
+    actual: Lang = cv["lang"]
+    name: str = cv["cv"]["profile"]["name"]
     ttl = get_settings().pdf_job_ttl
     try:
         cached = await asyncio.to_thread(storage.exists, object_key(version, actual))
@@ -214,22 +214,20 @@ async def build_status(
     dependencies=[Depends(rate_limit("pdf-file", FILE_PER_MINUTE))],
     summary="Готовый PDF текущей версии резюме",
 )
-async def resume_file(
+async def cv_file(
     sessionmaker: Sessionmaker,
     redis: RedisDep,
     storage: StorageDep,
     version: int,
     lang: Lang,
 ) -> Response:
-    resume = await load_resume(sessionmaker, redis, lang)
-    if resume is None or resume["version"] != version or resume["lang"] != lang:
+    cv = await load_cv(sessionmaker, redis, lang)
+    if cv is None or cv["version"] != version or cv["lang"] != lang:
         raise HTTPException(status_code=404, detail=FILE_NOT_FOUND)
     data = await _get_file(storage, version, lang)
     if data is None:
         raise HTTPException(status_code=404, detail=FILE_NOT_FOUND)
-    return _pdf(
-        data, pdf_builds.filename(resume["resume"]["profile"]["name"], lang), lang
-    )
+    return _pdf(data, pdf_builds.filename(cv["cv"]["profile"]["name"], lang), lang)
 
 
 @router.get(
@@ -243,19 +241,19 @@ async def resume_file(
     dependencies=[Depends(rate_limit("pdf-direct", FILE_PER_MINUTE))],
     summary="PDF текущей версии резюме одним ответом",
 )
-async def resume_pdf(
+async def cv_pdf(
     sessionmaker: Sessionmaker,
     redis: RedisDep,
     storage: StorageDep,
     dispatcher: Annotated[Dispatcher, Depends(get_dispatcher)],
     lang: LangQuery = "ru",
 ) -> Response:
-    resume = await load_resume(sessionmaker, redis, lang)
-    if resume is None:
+    cv = await load_cv(sessionmaker, redis, lang)
+    if cv is None:
         raise HTTPException(status_code=404, detail=NOT_PUBLISHED)
-    version: int = resume["version"]
-    actual: Lang = resume["lang"]
-    name: str = resume["resume"]["profile"]["name"]
+    version: int = cv["version"]
+    actual: Lang = cv["lang"]
+    name: str = cv["cv"]["profile"]["name"]
     data = await _get_file(storage, version, actual)
     if data is None:
         try:

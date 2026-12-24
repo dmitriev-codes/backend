@@ -7,10 +7,10 @@ import pytest
 from botocore.exceptions import ClientError, EndpointConnectionError
 from moto import mock_aws
 
-from app.resume.storage import Storage, StorageUnavailableError, object_key
+from app.cv.storage import Storage, StorageUnavailableError, object_key
 from app.settings import Settings
 
-BUCKET = "resume"
+BUCKET = "cv-pdf"
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ def settings(**values: Any) -> Settings:
 
 
 def test_object_key() -> None:
-    assert object_key(3, "en") == "resume/v3/en.pdf"
+    assert object_key(3, "en") == "cv/v3/en.pdf"
 
 
 def test_put_creates_bucket_and_reads_back(storage: Storage) -> None:
